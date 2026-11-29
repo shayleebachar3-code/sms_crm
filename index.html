@@ -1408,7 +1408,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             '<textarea data-cq="' + k + '" rows="2" placeholder="הערה" aria-label="הערה לשאלה ' + k + '" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px"' + dis() + '>' + esc(v) + '</textarea></div>';
         }).join("");
     }).join("");
-    return '<section class="sec"><details class="pull" data-k="callguide"' + (open ? " open" : "") + '><summary><span>🗣️ שיחת אפיון</span><small>הסבר עליי, ושאלות לפי סדר עד הפקת ההצעה עם הערה לכל שאלה</small></summary>' + aboutMeBox(c) + body + '</details></section>';
+    return '<section class="sec">' + aboutMeBox(c) + body + '</section>';
   }
   function barSection(c) {
     var st = stageOf(c); if (st === "אבדו") return "";
@@ -2503,7 +2503,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             '<button class="btn" data-act="add-log"' + dis() + '>הוספה</button></div>' + logHtml + '</section>' + sb.act;
         var p = payOf(c);
         return grpS("g-details", "👤 פרטי הלקוח והאירוע", details, !won, (c.eventDate ? fmtDate(c.eventDate) : "אין תאריך") + (c.guests ? " · " + c.guests + " מוזמנים" : "") + (c.hallName ? " · מקבל: " + c.hallName : "")) +
-          grpS("g-pkg", "🥃 חבילה והצעת מחיר", callGuide(c) + barSection(c) + quoteSection(c) + sb.pk + offersSec, !won, (c.quote && c.quote.en ? c.quote.en + " · " + shekel(c.quote.total) : "עוד לא הופקה הצעה")) +
+          (won ? "" : grpS("g-call", "🗣️ שיחת אפיון", callGuide(c), !(c.offers || []).length, "הסבר עליי, ושאלות עם הערה לכל שאלה")) +
+          grpS("g-pkg", "🥃 חבילה והצעת מחיר", barSection(c) + quoteSection(c) + sb.pk + offersSec, !won, (c.quote && c.quote.en ? c.quote.en + " · " + shekel(c.quote.total) : "עוד לא הופקה הצעה")) +
           (won ? grpS("g-pay", "💰 תשלום וזיכוי", debtBanner(c) + sheetExtra(c), true, p.value ? (p.bal ? "יתרה " + shekel(p.bal) : "שולם במלואו ✓") : "חסר שווי עסקה") : "") +
           (sb.docs ? grpS("g-docs", "📄 טופס אישורי הגעה והסכם", sb.docs, won, docsSummary(c)) : "") +
           grpS("g-hist", "🕘 שיחות, הודעות ויומן פעולות", hist, false, (c.log || []).length + " רשומות") +
