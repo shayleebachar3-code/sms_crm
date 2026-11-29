@@ -1397,6 +1397,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + (w ? '<a class="btn sm" href="https://wa.me/' + w + '?text=' + encodeURIComponent(ABOUT_ME) + '" target="_blank" rel="noopener">שליחה בווטסאפ</a>' : "") +
       '<button type="button" class="btn ghost sm" data-act="copy-about">העתקה</button></div></div>';
   }
+  /* חינה של ההורים (שי-לי, 30.11.2026): שאלת כן/לא. רק כשמסומן וי נפתחים פרטי האירוע הנוסף; אחרת סגור תמיד. נשמר בשדה henna. */
+  function hennaBox(c) {
+    if (c.parentId || c.eventType === "חינה") return ""; /* בכרטיס החינה עצמו לא שואלים שוב */
+    var h = c.henna || {}, on = !!h.on, d = dis();
+    var inp = function (k, type, label, extra) { return '<div class="field"><label>' + label + '</label><input data-henna="' + k + '" type="' + type + '" value="' + esc(h[k] == null ? "" : h[k]) + '"' + (extra || "") + d + '></div>'; };
+    var pk = '<div class="field"><label>חבילה לחינה</label><select data-henna="pkg"' + d + '><option value="">—</option>' + Object.keys(BPK).map(function (n) { return '<option value="' + esc(n) + '"' + (h.pkg === n ? " selected" : "") + '>' + esc(BPK[n].en + " · " + BPK[n].he) + '</option>'; }).join("") + '</select></div>';
+    return '<div style="padding:10px 0;border-top:1px solid var(--line)"><label style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer"><input type="checkbox" data-henna="on"' + (on ? " checked" : "") + d + '> ההורים מתכננים גם חינה?</label>' +
+      (on ? '<div class="fields" style="margin-top:8px">' + inp("guests", "number", "כמות מוזמנים לחינה", ' min="0" inputmode="numeric"') + inp("date", "date", "תאריך החינה") + inp("venue", "text", "מיקום החינה") + pk + '</div>' +
+        '<div class="field" style="margin-top:8px"><label>שינויים והערות לחינה</label><textarea data-henna="notes" rows="2" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px"' + d + '>' + esc(h.notes || "") + '</textarea></div>' +
+        '<div style="margin-top:8px">' + (h.cardId && byId(state.clients, h.cardId) ? '<button type="button" class="btn sm" data-act="henna-open"' + d + '>פתיחת כרטיס החינה (הצעה וקובץ נפרדים)</button>' : '<button type="button" class="btn sm" data-act="henna-card"' + d + '>בניית חבילת חינה בקובץ נפרד</button><div class="muted" style="font-size:12.5px;margin-top:4px">נפתח כרטיס חינה מקושר, עם נתוני החינה בלבד. שם בונים את החבילה ומפיקים קובץ הצעה משלה, בלי לגעת בהצעה של החתונה.</div>') + '</div>' : "") + '</div>';
+  }
   function callGuide(c) {
     if (isWon(c)) return "";
     var open = OPEN.callguide === undefined ? !(c.offers || []).length : OPEN.callguide, ans = c.callAnswers || {};
@@ -1407,7 +1418,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           return '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)">' +
             '<div style="line-height:1.5"><span class="muted num" style="font-size:12px">' + n + '</span> ' + esc(q) + '</div>' +
             '<textarea data-cq="' + k + '" rows="2" placeholder="הערה" aria-label="הערה לשאלה ' + n + '" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px"' + dis() + '>' + esc(v) + '</textarea></div>';
-        }).join("");
+        }).join("") + (si === 3 ? hennaBox(c) : "");
     }).join("");
     return '<section class="sec">' + body + '</section>';
   }
@@ -3595,6 +3606,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var t = e.target, card = t.closest(".card");
     if (t.dataset.act === "stage" && card) setStatus2(card.dataset.id, t.value);
     if (t.dataset.act === "sheet-stage" && openId) setStatus2(openId, t.value);
+    if (t.dataset.henna && openId) { var hc = byId(state.clients, openId); if (hc) { var hh = Object.assign({}, hc.henna || {}), hk = t.dataset.henna; hh[hk] = t.type === "checkbox" ? t.checked : (hk === "guests" ? (Number(t.value) || 0) : t.value); guard(async function () { await patch("clients", openId, { henna: hh }); if (hk === "on") renderSheet(true); }); } }
     if (t.dataset.cq && openId) { var cc = byId(state.clients, openId); if (cc) { var ca = Object.assign({}, cc.callAnswers || {}); ca[t.dataset.cq] = t.value; guard(function () { return patch("clients", openId, { callAnswers: ca }); }); } }
     if (t.dataset.field && openId) {
       var d = {}; d[t.dataset.field] = NUMERIC[t.dataset.field] ? (Number(t.value) || 0) : t.value;
@@ -3641,6 +3653,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     else if (act === "start" && cid) openSheet(cid);
     else if (act === "snooze" && (cid || openId)) { var sid = cid || openId; guard(function () { return patch("clients", sid, { followUp: addDays(3) }); }); toast("הפולואפ נדחה ב-3 ימים"); }
     else if (act === "copy-about") { (navigator.clipboard ? navigator.clipboard.writeText(ABOUT_ME) : Promise.reject()).then(function () { toast("ההסבר הועתק"); }, function () { prompt("העתיקו:", ABOUT_ME); }); }
+    else if (act === "henna-open" && openId) { var hw = byId(state.clients, openId); if (hw && hw.henna && hw.henna.cardId) openSheet(hw.henna.cardId); }
+    else if (act === "henna-card" && openId && canWrite) {
+      var wc = byId(state.clients, openId); if (!wc) return; var hd = wc.henna || {};
+      if (!hd.guests || !hd.date) { toast("מלאו כמות מוזמנים ותאריך לחינה"); return; }
+      var hid = newId(), wid = wc.id;
+      var hdata = { name: wc.name, phone: wc.phone || "", email: wc.email || "", eventType: "חינה", eventDate: hd.date, guests: Number(hd.guests) || 0, venue: hd.venue || "", source: wc.source || "",
+        notes: "חינה של ההורים, מקושר לכרטיס החתונה." + (hd.notes ? "\n" + hd.notes : ""), parentId: wid, stage: "ליד חדש", offers: [], log: [{ id: newId(), at: new Date().toISOString(), type: "הערה", text: "נפתח כרטיס חינה נפרד מתוך כרטיס החתונה" }], createdAt: new Date().toISOString() };
+      if (hd.pkg) hdata.bar = { pkg: hd.pkg };
+      guard(async function () {
+        await put("clients", hid, hdata);
+        await patch("clients", wid, { henna: Object.assign({}, hd, { cardId: hid }) });
+        toast("נפתח כרטיס חינה. שם בונים את החבילה ומפיקים קובץ נפרד"); openSheet(hid);
+      });
+    }
     else if (act === "quick-status" && openId && canWrite) { setStatus2(openId, b.dataset.v); toast("הסטטוס עודכן: " + b.dataset.v); }
     else if (act === "close") closeSheet();
     else if (act === "add-offer" && openId) {
