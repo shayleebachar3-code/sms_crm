@@ -1398,6 +1398,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       '<button type="button" class="btn ghost sm" data-act="copy-about">העתקה</button></div></div>';
   }
   /* חינה של ההורים (שי-לי, 30.11.2026): שאלת כן/לא. רק כשמסומן וי נפתחים פרטי האירוע הנוסף; אחרת סגור תמיד. נשמר בשדה henna. */
+  /* בכרטיס החינה: תזכורת שזה סידור החינה, וחזרה לכרטיס החתונה */
+  function hennaBack(c) {
+    if (!c.parentId) return "";
+    var p = byId(state.clients, c.parentId);
+    return '<div class="av-banner warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span>🥃 זה סידור חבילת <b>החינה</b> של ההורים. מה שמסדרים כאן נכנס רק להצעה של החינה.</span>' +
+      (p ? '<button type="button" class="btn ghost sm" data-act="henna-back">חזרה לכרטיס החתונה</button>' : "") + '</div>';
+  }
   function hennaBox(c) {
     if (c.parentId || c.eventType === "חינה") return ""; /* בכרטיס החינה עצמו לא שואלים שוב */
     var h = c.henna || {}, on = !!h.on, d = dis();
@@ -1406,7 +1413,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     return '<div style="padding:10px 0;border-top:1px solid var(--line)"><label style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer"><input type="checkbox" data-henna="on"' + (on ? " checked" : "") + d + '> ההורים מתכננים גם חינה?</label>' +
       (on ? '<div class="fields" style="margin-top:8px">' + inp("guests", "number", "כמות מוזמנים לחינה", ' min="0" inputmode="numeric"') + inp("date", "date", "תאריך החינה") + inp("venue", "text", "מיקום החינה") + pk + '</div>' +
         '<div class="field" style="margin-top:8px"><label>שינויים והערות לחינה</label><textarea data-henna="notes" rows="2" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px"' + d + '>' + esc(h.notes || "") + '</textarea></div>' +
-        '<div style="margin-top:8px">' + (h.cardId && byId(state.clients, h.cardId) ? '<button type="button" class="btn sm" data-act="henna-open"' + d + '>פתיחת כרטיס החינה (הצעה וקובץ נפרדים)</button>' : '<button type="button" class="btn sm" data-act="henna-card"' + d + '>בניית חבילת חינה בקובץ נפרד</button><div class="muted" style="font-size:12.5px;margin-top:4px">נפתח כרטיס חינה מקושר, עם נתוני החינה בלבד. שם בונים את החבילה ומפיקים קובץ הצעה משלה, בלי לגעת בהצעה של החתונה.</div>') + '</div>' : "") + '</div>';
+        '<div style="margin-top:8px">' + (h.cardId && byId(state.clients, h.cardId) ? '<button type="button" class="btn sm" data-act="henna-open"' + d + '>🥃 סידור חבילת החינה: מותגים, החלפות וקוקטייל (כמו בחתונה)</button>' : '<button type="button" class="btn sm" data-act="henna-card"' + d + '>🥃 סידור חבילת החינה: מותגים, החלפות וקוקטייל (כמו בחתונה)</button><div class="muted" style="font-size:12.5px;margin-top:4px">נפתח סידור חבילה מלא לחינה, בדיוק כמו בחתונה: קהל, ערב, קוקטייל בר, מה שותים, הסרת מוצרים, בחירת חבילה והחלפת מותגים, והפקת קובץ הצעה לחינה בלבד. ההצעה של החתונה לא משתנה.</div>') + '</div>' : "") + '</div>';
   }
   function callGuide(c) {
     if (isWon(c)) return "";
@@ -2516,7 +2523,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var p = payOf(c);
         return grpS("g-details", "👤 פרטי הלקוח והאירוע", details, !won, (c.eventDate ? fmtDate(c.eventDate) : "אין תאריך") + (c.guests ? " · " + c.guests + " מוזמנים" : "") + (c.hallName ? " · מקבל: " + c.hallName : "")) +
           (won ? "" : grpS("g-call", "🗣️ שיחת אפיון", callGuide(c), !(c.offers || []).length, "שאלות לפי סדר עד הפקת ההצעה, עם הערה לכל שאלה")) +
-          grpS("g-pkg", "🥃 חבילה והצעת מחיר", barSection(c) + quoteSection(c) + sb.pk + offersSec, !won, (c.quote && c.quote.en ? c.quote.en + " · " + shekel(c.quote.total) : "עוד לא הופקה הצעה")) +
+          grpS("g-pkg", c.parentId ? "🥃 חבילת החינה והצעת מחיר" : "🥃 חבילה והצעת מחיר", hennaBack(c) + barSection(c) + quoteSection(c) + sb.pk + offersSec, !won, (c.quote && c.quote.en ? c.quote.en + " · " + shekel(c.quote.total) : "עוד לא הופקה הצעה")) +
           (won ? grpS("g-pay", "💰 תשלום וזיכוי", debtBanner(c) + sheetExtra(c), true, p.value ? (p.bal ? "יתרה " + shekel(p.bal) : "שולם במלואו ✓") : "חסר שווי עסקה") : "") +
           (sb.docs ? grpS("g-docs", "📄 טופס אישורי הגעה והסכם", sb.docs, won, docsSummary(c)) : "") +
           grpS("g-hist", "🕘 שיחות, הודעות ויומן פעולות", hist, false, (c.log || []).length + " רשומות") +
@@ -3653,10 +3660,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     else if (act === "start" && cid) openSheet(cid);
     else if (act === "snooze" && (cid || openId)) { var sid = cid || openId; guard(function () { return patch("clients", sid, { followUp: addDays(3) }); }); toast("הפולואפ נדחה ב-3 ימים"); }
     else if (act === "copy-about") { (navigator.clipboard ? navigator.clipboard.writeText(ABOUT_ME) : Promise.reject()).then(function () { toast("ההסבר הועתק"); }, function () { prompt("העתיקו:", ABOUT_ME); }); }
+    else if (act === "henna-back" && openId) { var hb = byId(state.clients, openId); if (hb && hb.parentId) openSheet(hb.parentId); }
     else if (act === "henna-open" && openId) { var hw = byId(state.clients, openId); if (hw && hw.henna && hw.henna.cardId) openSheet(hw.henna.cardId); }
     else if (act === "henna-card" && openId && canWrite) {
       var wc = byId(state.clients, openId); if (!wc) return; var hd = wc.henna || {};
-      if (!hd.guests || !hd.date) { toast("מלאו כמות מוזמנים ותאריך לחינה"); return; }
+      /* אפשר לפתוח גם לפני שכל פרטי החינה מולאו; החישוב בכרטיס החינה מבקש מוזמנים בעצמו */
       var hid = newId(), wid = wc.id;
       var hdata = { name: wc.name, phone: wc.phone || "", email: wc.email || "", eventType: "חינה", eventDate: hd.date, guests: Number(hd.guests) || 0, venue: hd.venue || "", source: wc.source || "",
         notes: "חינה של ההורים, מקושר לכרטיס החתונה." + (hd.notes ? "\n" + hd.notes : ""), parentId: wid, stage: "ליד חדש", offers: [], log: [{ id: newId(), at: new Date().toISOString(), type: "הערה", text: "נפתח כרטיס חינה נפרד מתוך כרטיס החתונה" }], createdAt: new Date().toISOString() };
