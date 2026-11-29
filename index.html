@@ -1411,7 +1411,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     return '<section class="sec">' + aboutMeBox(c) + body + '</section>';
   }
   function barSection(c) {
-    var st = stageOf(c); if (st === "אבדו") return "";
+    var st = stageOf(c); /* גם בלקוח שסומן לא מעוניין רואים ומעדכנים את סידור החבילה (שי-לי, 30.11.2026) */
     var b = barOf(c), res = barCompute(c, b), g = Number(c.guests) || 0, d = dis();
     var sel = function (name, opts, cur) { return '<select data-bar="' + name + '"' + d + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(cur) === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>'; };
     var rank = '<ol class="rk">' + b.rank.map(function (k, i) {
@@ -4633,7 +4633,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       '<div class="muted" style="font-size:12.5px;margin-top:6px">הכמות נשארת כמו של המוצר שהוחלף (אפשר לשנות אחרי כן). המחיר ללקוח, הזיכוי והליטרים מתעדכנים לבד, והמוצר נשמר ברשימה לפעם הבאה.</div></div>';
   }
   var quoteInner = function (c) {
-    var st = stageOf(c); if (st === "אבדו") return "";
+    var st = stageOf(c); /* גם בלקוח שסומן לא מעוניין (שי-לי, 30.11.2026) */
     var q = c.quote && c.quote.kind === "custom" ? c.quote : null, busy = !!quoting[c.id], d = dis(), closed = c.status === "נסגרה עסקה";
     var cq = computeQuote(c), b = barOf(effClient(c)), miss = [];
     if (!c.guests) miss.push("מספר מוזמנים"); if (!c.eventDate) miss.push("תאריך");
