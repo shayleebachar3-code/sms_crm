@@ -1,5 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>מש משקאות CRM</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/icon-180.png"><meta name="theme-color" content="#141414"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ש.מ.ש CRM"></head><body>
+<title>ש.מ.ש משקאות CRM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -352,7 +352,7 @@ td .btn{margin-inline-end:4px}
       <h1>ש.מ.ש משקאות</h1>
       <p>לידים, לקוחות, אירועים ויומן במקום אחד</p>
     </div>
-    <div class="status"><span class="dot" id="dot"></span><span id="statusText">טוען נתונים…</span><button class="btn ghost sm" id="reload-btn" hidden>רענון</button><button class="btn ghost sm" id="lock-btn">נעילה</button></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">טוען נתונים…</span><button class="btn ghost sm" id="reload-btn" hidden>רענון</button><button class="btn sm" id="install-btn" hidden>📲 התקנה כאפליקציה</button><button class="btn ghost sm" id="lock-btn">נעילה</button></div>
   </header>
 
   <section class="kpis kpis3" aria-label="סיכום">
@@ -5049,6 +5049,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     else { if (ses) { try { await sb.auth.signOut(); } catch (e) {} } setStatus(false, "נדרשת כניסה"); renderLock(); }
     setInterval(maybeAutoSync, 120000);
   }
+  /* ---- אפליקציה: התקנה מהדפדפן (טלפון ומחשב) ---- */
+  (function () {
+    var btn = $("install-btn"), deferred = null;
+    var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if ("serviceWorker" in navigator && location.protocol === "https:") { try { navigator.serviceWorker.register("/sw.js"); } catch (e) {} }
+    if (!btn || standalone) return;
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; btn.hidden = false; });
+    window.addEventListener("appinstalled", function () { btn.hidden = true; deferred = null; toast("האפליקציה הותקנה"); });
+    if (ios) btn.hidden = false;
+    btn.addEventListener("click", function () {
+      if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; btn.hidden = true; }); return; }
+      if (ios) alert("להתקנה באייפון: לוחצים על כפתור השיתוף (ריבוע עם חץ למעלה) בתחתית הדפדפן, ובוחרים \"הוספה למסך הבית\".");
+    });
+  })();
   boot();
 })();
 </script>
