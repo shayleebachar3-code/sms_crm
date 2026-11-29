@@ -1295,17 +1295,27 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       "אם הביאו רשימה: בואו נשים את זה ליד מה שבדקתם: כמה ליטר יש שם לאותו ערב, אילו מותגים, ומה קורה שם עם מה שלא נפתח?",
       "יש משהו בקובץ, בכמות, בהתאמה לאישורי ההגעה או במחירון הזיכוי, שעוד לא ברור לכם?"]]
   ];
+  var ABOUT_ME = "אסביר לכם בקצרה איך זה עובד אצלי.\nהשירות מיועד לזוגות שרוצים להוזיל משמעותית את עלויות הבר של האולם ולקנות אלכוהול עצמאית, בלי כאב ראש ובלי לנחש כמויות.\n\n1. אפיון ובניית חבילה: בשיחת אפיון מסודרת אני בונה לכם חבילה ומחשב כמויות מדויקות לפי אופי האירוע והתקציב שלכם. אחרי שריון התאריך החבילה גמישה וניתנת לשינויים.\n\n2. דיוק שבוע לפני האירוע: מעדכנים ומדייקים את החבילה לפי אישורי ההגעה בפועל.\n\n3. אספקה ביום האירוע: המשלוח מגיע ישירות לאולם, ונמסר למנהל האירוע או למי שתגדירו מראש.\n\n4. איסוף וזיכוי אחרי האירוע: הנהג שלי מגיע אליכם הביתה בתיאום מראש, אוסף את הבקבוקים שלא נפתחו, ואתם מקבלים זיכוי מסודר.\n\nלגבי המחיר: זו חבילה כוללת ולא מחיר פר בקבוק, כך שאתם יודעים מראש איפה אתם עומדים מבחינת תקציב. מקבלים מעטפת מלאה של כמויות, אספקה, איסוף והחזרות, ובסוף גם זיכוי על מה שלא נפתח.\nשי-לי, ש.מ.ש משקאות";
+  function aboutMeBox(c) {
+    var w = waNum(c.phone);
+    return '<div style="background:var(--surface-2,#f6f3ea);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0 4px">' +
+      '<div style="font-weight:800;margin-bottom:6px">💬 הסבר עליי ללקוח</div><div style="white-space:pre-wrap;line-height:1.55;font-size:14px">' + esc(ABOUT_ME) + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + (w ? '<a class="btn sm" href="https://wa.me/' + w + '?text=' + encodeURIComponent(ABOUT_ME) + '" target="_blank" rel="noopener">שליחה בווטסאפ</a>' : "") +
+      '<button type="button" class="btn ghost sm" data-act="copy-about">העתקה</button></div></div>';
+  }
   function callGuide(c) {
     if (isWon(c)) return "";
-    var open = OPEN.callguide === undefined ? !(c.offers || []).length : OPEN.callguide;
-    var body = CALL_GUIDE.map(function (s) {
-      return '<div style="margin:10px 0 4px;font-weight:800;color:var(--accent,#8a6a22)">' + esc(s[0]) + '</div><ol style="margin:0;padding-inline-start:22px;line-height:1.55">' +
-        s[1].map(function (q) { return '<li style="margin:3px 0">' + esc(q) + '</li>'; }).join("") + '</ol>';
+    var open = OPEN.callguide === undefined ? !(c.offers || []).length : OPEN.callguide, ans = c.callAnswers || {};
+    var body = CALL_GUIDE.map(function (s, si) {
+      return '<div style="margin:14px 0 6px;font-weight:800;color:var(--accent,#8a6a22)">' + esc(s[0]) + '</div>' +
+        s[1].map(function (q, qi) {
+          var k = (si + 1) + "." + (qi + 1), v = ans[k] || "";
+          return '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)">' +
+            '<div style="line-height:1.5"><span class="muted num" style="font-size:12px">' + k + '</span> ' + esc(q) + '</div>' +
+            '<textarea data-cq="' + k + '" rows="2" placeholder="הערה" aria-label="הערה לשאלה ' + k + '" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px"' + dis() + '>' + esc(v) + '</textarea></div>';
+        }).join("");
     }).join("");
-    return '<section class="sec"><details class="pull" data-k="callguide"' + (open ? " open" : "") + '><summary><span>🗣️ מדריך שיחת אפיון</span><small>שאלות לפי סדר, עד הפקת ההצעה</small></summary>' +
-      '<div class="sub" style="margin:6px 0">עזר לשיחה בלבד. לא צריך לסמן כלום, ושום דבר בתהליך לא תלוי בזה. את מה שעולה בשיחה כותבים בהערה למטה.</div>' + body +
-      '<div class="field" style="margin-top:12px"><label for="p-callnotes">הערות מהשיחה (מה חשוב להם, החשש, מה כבר בדקו, רשימה או מחיר שהביאו)</label><textarea id="p-callnotes" data-field="callNotes" rows="4" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px 10px"' + dis() + '>' + esc(c.callNotes || "") + '</textarea></div>' +
-      '</details></section>';
+    return '<section class="sec"><details class="pull" data-k="callguide"' + (open ? " open" : "") + '><summary><span>🗣️ שיחת אפיון</span><small>הסבר עליי, ושאלות לפי סדר עד הפקת ההצעה עם הערה לכל שאלה</small></summary>' + aboutMeBox(c) + body + '</details></section>';
   }
   function barSection(c) {
     var st = stageOf(c); if (st === "אבדו") return "";
@@ -3006,6 +3016,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   var RC_ST = ["לא פנינו", "נשלחה הודעה", "נשלחה תזכורת", "ענה", "מעוניין", "הצטרף", "לא רלוונטי"];
   var RC_CLS = { "לא פנינו": "", "נשלחה הודעה": "warn", "נשלחה תזכורת": "warn", "ענה": "good", "מעוניין": "good", "הצטרף": "good", "לא רלוונטי": "bad" };
   var RC_MSG = {
+    explain: "אני אסביר לך בקצרה איך זה עובד אצלי.\nהשירות שלי מיועד לזוגות שרוצים להוזיל משמעותית את עלויות הבר של האולם ולקנות אלכוהול עצמאית, בלי כאב ראש ובלי לנחש כמויות.\n\nאיך התהליך עובד מול הזוג:\n\n1. אפיון ובניית חבילה: שיחת אפיון מסודרת שבה אני בונה להם חבילה ומחשב כמויות מדויקות לפי אופי האירוע והתקציב שלהם. אחרי שריון התאריך החבילה גמישה וניתנת לשינויים.\n\n2. דיוק שבוע לפני האירוע: שבוע לפני האירוע אנחנו מעדכנים ומדייקים את החבילה בהתאם לאישורי ההגעה בפועל.\n\n3. אספקה ביום האירוע: המשלוח מגיע ישירות לאולם ביום האירוע, ונמסר למנהל האירוע או לכל מי שהזוג יגדיר מראש.\n\n4. איסוף וזיכוי אחרי האירוע: אחרי האירוע הנהג שלי מגיע לבית הזוג בתיאום מראש, אוסף את הבקבוקים שלא נפתחו, והזוג מקבל זיכוי מסודר.\n\nלגבי המחיר: זה עובד על בסיס חבילה כוללת ולא פר בקבוק, כך שהזוג יודע מראש איפה הוא עומד מבחינת תקציב. הוא מקבל מעטפת מלאה של כמויות, אספקה, איסוף והחזרות, ובסוף גם זיכוי על מה שלא נפתח.\nשי-לי, ש.מ.ש משקאות",
     first: "מה קורה {שם}?\nראיתי שאתם מתעסקים בהפקות אירועים\nאני שי-לי מש.מ.ש משקאות.\nויש לי הצעה שיכולה להכניס לכם כסף נוסף מכל חתונה, בלי עבודה נוספת.\n\nאנחנו מספקים חבילות אלכוהול לחתונות, במחיר נוח יותר מהאולם.\nאתם רק ממליצים עלינו לזוג ומשם הכול עלינו.\nעל כל אירוע שמגיע דרככם אתם מקבלים תשלום, עם דוח מסודר בכל חודש.\n\nוהבונוס: הזוגות שלכם מקבלים שירות פצצה וראש שקט, בגדול הלקוחות סוגרים הכל דרך שיחת טלפון וזה פועל לזכותכם.\n\nיוצא לכם שזוגות שואלים אתכם על אלכוהול לחתונה?",
     details: "איזה כיף לשמוע ממכם 🙂\nמצורף כאן המחירון לספקים, דף אחד עם כל מה שצריך לדעת: איך זה עובד וכמה אתם מקבלים על כל אירוע.\nבקצרה: אתם רק ממליצים לזוג, ואנחנו לוקחים משם את הכול, משיחת האפיון ועד שהחבילה נמסרת באולם. ב-1 לכל חודש מקבלים דוח מסודר ותשלום.\nתעיפו מבט ותגידו לי מה אתם חושבים. ויש לכם אולי כבר זוג שעוד לא סגר אלכוהול? אפשר להתחיל ממנו.\nשי-לי, ש.מ.ש משקאות",
     remind: "היי {שם}, רק להקפיץ את ההודעה הקודמת. אם זה לא הזמן, הכול טוב. ואם זוג ישאל אתכם פעם על אלכוהול לחתונה, שמרו את המספר שלי: 054-5435939.\nשי-לי, ש.מ.ש משקאות"
@@ -3074,7 +3085,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           var st = RC_ST.map(function (s) { return '<option' + (p.status === s ? " selected" : "") + '>' + s + '</option>'; }).join("");
           var ig = p.instagram ? ' <a class="muted" style="font-size:12px" href="https://instagram.com/' + encodeURIComponent(p.instagram) + '" target="_blank" rel="noopener">אינסטגרם</a>' : "";
           var last = p.last_contact_at ? '<div class="muted" style="font-size:12px">פנייה אחרונה: ' + fmtDate(String(p.last_contact_at).slice(0, 10)) + '</div>' : "";
-          var w1 = rcWa(p, "first"), w2 = rcWa(p, "details"), w3 = rcWa(p, "remind");
+          var w1 = rcWa(p, "first"), w2 = rcWa(p, "details"), w3 = rcWa(p, "remind"), w4 = rcWa(p, "explain");
           if (rcEdit === p.id) {
             var inp = function (f, v, ph, ltr) { return '<input data-rce="' + f + '" value="' + esc(v || "") + '" placeholder="' + ph + '"' + (ltr ? ' dir="ltr"' : "") + ' style="width:100%;margin-bottom:4px">'; };
             return '<tr data-rc="' + esc(p.id) + '" style="background:#faf7f0"><td>' + inp("name", p.name, "שם העסק") + inp("instagram", p.instagram, "אינסטגרם (בלי @)", true) + '</td>' +
@@ -3088,7 +3099,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             '<td><select data-rc-f="status" aria-label="סטטוס"' + dis() + '>' + st + '</select> <span class="chip ' + (RC_CLS[p.status] || "") + '" hidden></span>' + last + '</td>' +
             '<td><textarea data-rc-f="notes" rows="2" style="width:100%;min-width:170px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px" placeholder="מה סוכם, מתי לחזור…"' + dis() + '>' + esc(p.notes || "") + '</textarea></td>' +
             '<td style="white-space:nowrap">' + (w1 ? '<a class="btn sm" data-rc-wa="first" href="' + w1 + '" target="_blank" rel="noopener">פנייה בווטסאפ</a><br>' +
-              '<a class="btn ghost sm" data-rc-wa="details" href="' + w2 + '" target="_blank" rel="noopener" style="margin-top:4px">פרטים</a> <a class="btn ghost sm" data-rc-wa="remind" href="' + w3 + '" target="_blank" rel="noopener" style="margin-top:4px">תזכורת</a>' : '<span class="muted">אין טלפון</span>') + '<br><a class="btn ghost sm" href="' + RC_SHEET + '" download="מחירון לספקים - ש.מ.ש משקאות.pdf" style="margin-top:4px">מחירון לספקים</a>' +
+              '<a class="btn ghost sm" data-rc-wa="details" href="' + w2 + '" target="_blank" rel="noopener" style="margin-top:4px">פרטים</a> <a class="btn ghost sm" data-rc-wa="remind" href="' + w3 + '" target="_blank" rel="noopener" style="margin-top:4px">תזכורת</a> <a class="btn ghost sm" data-rc-wa="explain" href="' + w4 + '" target="_blank" rel="noopener" style="margin-top:4px">הסבר על השירות</a>' : '<span class="muted">אין טלפון</span>') + '<br><a class="btn ghost sm" href="' + RC_SHEET + '" download="מחירון לספקים - ש.מ.ש משקאות.pdf" style="margin-top:4px">מחירון לספקים</a>' +
               '<br><button class="linkbtn" data-rc-edit style="margin-top:6px;font-size:13px"' + dis() + '>עריכת פרטים</button> · <button class="linkbtn" data-rc-del style="margin-top:6px;color:var(--bad,#b3261e);font-size:13px"' + dis() + '>הסרה</button></td></tr>';
         }).join("") + '</tbody></table></div></details>';
     }).join("");
@@ -3162,7 +3173,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     guard(async function () { await rcPatch(id, d); await rcLog(id, "ווטסאפ", "נפתחה הודעת " + (RC_KIND[kind] || kind) + (d.status ? " · סטטוס: " + d.status : "")); renderRecruit(); });
   });
   /* ---- כרטיס מפיק: פרטים, הערות ויומן מעקב עם תאריך ושעה ---- */
-  var RC_KIND = { first: "פנייה ראשונה", details: "פרטים", remind: "תזכורת" }, rcCardId = null;
+  var RC_KIND = { first: "פנייה ראשונה", details: "פרטים", remind: "תזכורת", explain: "הסבר על השירות" }, rcCardId = null;
   function rcLogOf(p) { return Array.isArray(p && p.log) ? p.log : []; }
   function rcHasLog() { return state.prospects.length > 0 && state.prospects.some(function (p) { return Object.prototype.hasOwnProperty.call(p, "log"); }); }
   async function rcLog(id, type, text) {
@@ -3177,7 +3188,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var p = state.prospects.find(function (x) { return x.id === rcCardId; });
     if (!p) { box.remove(); rcCardId = null; return; }
     var st = RC_ST.map(function (s) { return '<option' + (p.status === s ? " selected" : "") + '>' + s + '</option>'; }).join("");
-    var w1 = rcWa(p, "first"), w2 = rcWa(p, "details"), w3 = rcWa(p, "remind");
+    var w1 = rcWa(p, "first"), w2 = rcWa(p, "details"), w3 = rcWa(p, "remind"), w4 = rcWa(p, "explain");
     var hist = rcLogOf(p).slice().reverse();
     var tl = [];
     hist.forEach(function (h) { tl.push('<li style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="muted" style="font-size:12px">' + esc(rcWhen(h.at)) + ' · ' + esc(h.type || "") + '</div><div style="white-space:pre-wrap">' + esc(h.text || "") + '</div></li>'); });
@@ -3193,7 +3204,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         row("פנייה אחרונה", p.last_contact_at ? esc(rcWhen(p.last_contact_at)) : "") +
       '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><label>סטטוס <select data-rc-f="status"' + dis() + '>' + st + '</select></label>' +
-        (w1 ? '<a class="btn sm" data-rc-wa="first" href="' + w1 + '" target="_blank" rel="noopener">פנייה בווטסאפ</a><a class="btn ghost sm" data-rc-wa="details" href="' + w2 + '" target="_blank" rel="noopener">פרטים</a><a class="btn ghost sm" data-rc-wa="remind" href="' + w3 + '" target="_blank" rel="noopener">תזכורת</a>' : "") +
+        (w1 ? '<a class="btn sm" data-rc-wa="first" href="' + w1 + '" target="_blank" rel="noopener">פנייה בווטסאפ</a><a class="btn ghost sm" data-rc-wa="details" href="' + w2 + '" target="_blank" rel="noopener">פרטים</a><a class="btn ghost sm" data-rc-wa="remind" href="' + w3 + '" target="_blank" rel="noopener">תזכורת</a><a class="btn ghost sm" data-rc-wa="explain" href="' + w4 + '" target="_blank" rel="noopener">הסבר על השירות</a>' : "") +
         '<a class="btn ghost sm" href="' + RC_SHEET + '" download="מחירון לספקים - ש.מ.ש משקאות.pdf">מחירון לספקים</a></div>' +
       '<label style="display:block;font-weight:700;margin-top:6px">הערות קבועות</label><textarea data-rc-f="notes" rows="2" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px"' + dis() + '>' + esc(p.notes || "") + '</textarea>' +
       '<label style="display:block;font-weight:700;margin-top:12px" for="rc-addlog">מה היה עכשיו? (נשמר ביומן עם תאריך ושעה)</label>' +
@@ -3435,6 +3446,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var t = e.target, card = t.closest(".card");
     if (t.dataset.act === "stage" && card) setStatus2(card.dataset.id, t.value);
     if (t.dataset.act === "sheet-stage" && openId) setStatus2(openId, t.value);
+    if (t.dataset.cq && openId) { var cc = byId(state.clients, openId); if (cc) { var ca = Object.assign({}, cc.callAnswers || {}); ca[t.dataset.cq] = t.value; guard(function () { return patch("clients", openId, { callAnswers: ca }); }); } }
     if (t.dataset.field && openId) {
       var d = {}; d[t.dataset.field] = NUMERIC[t.dataset.field] ? (Number(t.value) || 0) : t.value;
       guard(function () { return patch("clients", openId, d); });
@@ -3479,6 +3491,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (act === "open" || act === "open-id") { if (cid) openSheet(cid); }
     else if (act === "start" && cid) openSheet(cid);
     else if (act === "snooze" && (cid || openId)) { var sid = cid || openId; guard(function () { return patch("clients", sid, { followUp: addDays(3) }); }); toast("הפולואפ נדחה ב-3 ימים"); }
+    else if (act === "copy-about") { (navigator.clipboard ? navigator.clipboard.writeText(ABOUT_ME) : Promise.reject()).then(function () { toast("ההסבר הועתק"); }, function () { prompt("העתיקו:", ABOUT_ME); }); }
     else if (act === "quick-status" && openId && canWrite) { setStatus2(openId, b.dataset.v); toast("הסטטוס עודכן: " + b.dataset.v); }
     else if (act === "close") closeSheet();
     else if (act === "add-offer" && openId) {
