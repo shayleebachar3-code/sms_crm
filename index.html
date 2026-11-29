@@ -1408,7 +1408,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             '<textarea data-cq="' + k + '" rows="2" placeholder="הערה" aria-label="הערה לשאלה ' + k + '" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px"' + dis() + '>' + esc(v) + '</textarea></div>';
         }).join("");
     }).join("");
-    return '<section class="sec">' + aboutMeBox(c) + body + '</section>';
+    return '<section class="sec">' + body + '</section>';
   }
   function barSection(c) {
     var st = stageOf(c); /* גם בלקוח שסומן לא מעוניין רואים ומעדכנים את סידור החבילה (שי-לי, 30.11.2026) */
@@ -2503,7 +2503,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             '<button class="btn" data-act="add-log"' + dis() + '>הוספה</button></div>' + logHtml + '</section>' + sb.act;
         var p = payOf(c);
         return grpS("g-details", "👤 פרטי הלקוח והאירוע", details, !won, (c.eventDate ? fmtDate(c.eventDate) : "אין תאריך") + (c.guests ? " · " + c.guests + " מוזמנים" : "") + (c.hallName ? " · מקבל: " + c.hallName : "")) +
-          (won ? "" : grpS("g-call", "🗣️ שיחת אפיון", callGuide(c), !(c.offers || []).length, "הסבר עליי, ושאלות עם הערה לכל שאלה")) +
+          (won ? "" : grpS("g-call", "🗣️ שיחת אפיון", callGuide(c), !(c.offers || []).length, "שאלות לפי סדר עד הפקת ההצעה, עם הערה לכל שאלה")) +
           grpS("g-pkg", "🥃 חבילה והצעת מחיר", barSection(c) + quoteSection(c) + sb.pk + offersSec, !won, (c.quote && c.quote.en ? c.quote.en + " · " + shekel(c.quote.total) : "עוד לא הופקה הצעה")) +
           (won ? grpS("g-pay", "💰 תשלום וזיכוי", debtBanner(c) + sheetExtra(c), true, p.value ? (p.bal ? "יתרה " + shekel(p.bal) : "שולם במלואו ✓") : "חסר שווי עסקה") : "") +
           (sb.docs ? grpS("g-docs", "📄 טופס אישורי הגעה והסכם", sb.docs, won, docsSummary(c)) : "") +
@@ -3059,7 +3059,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         row("אינסטגרם", pr && pr.instagram ? '<a href="https://instagram.com/' + encodeURIComponent(pr.instagram) + '" target="_blank" rel="noopener">' + esc(pr.instagram) + '</a>' : "") +
         row("הצטרף", p.joined_on ? esc(fmtDate(String(p.joined_on).slice(0, 10))) : "") + row("שיחה אחרונה", ptnLastTalk(p) ? esc(rcWhen(ptnLastTalk(p))) : '<span class="chip warn">אין תיעוד שיחה</span>') +
       '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' + (w ? '<a class="btn sm" href="https://wa.me/' + w + '" target="_blank" rel="noopener">ווטסאפ</a>' : "") +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' + (w ? '<a class="btn sm" href="https://wa.me/' + w + '" target="_blank" rel="noopener">ווטסאפ</a><a class="btn ghost sm" href="https://wa.me/' + w + '?text=' + encodeURIComponent(RC_MSG.explain) + '" target="_blank" rel="noopener">שליחת הסבר על השירות</a>' : "") +
         '<button type="button" class="btn ghost sm" data-ptn-act="report" data-pid="' + esc(p.id) + '">דוח לספק (להדפסה או שמירה)</button>' + (p.slug ? '<button type="button" class="btn ghost sm" data-ptn-act="link" data-pid="' + esc(p.id) + '">העתקת הקישור האישי</button>' : "") + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">' + tile("לידים", leads) + tile("עסקאות סגורות", mine.length) + tile("שולם עד היום", shekel(paidSum)) + tile("לתשלום ב-" + ptnD(ptnNext()), shekel(ptnSum(due))) + tile("עתידי", shekel(ptnSum(fut))) + '</div>' +
       '<h4 style="margin:16px 0 4px">דוחות חודשיים ושיחות</h4><div class="muted" style="font-size:13px;margin-bottom:6px">הדוח על חודש יוצא ב-1 לחודש שאחריו. מסמנים כשנשלח, ומתעדים את השיחה על הדוח.</div>' +
@@ -3193,7 +3193,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             '<td><select data-rc-f="status" aria-label="סטטוס"' + dis() + '>' + st + '</select> <span class="chip ' + (RC_CLS[p.status] || "") + '" hidden></span>' + last + '</td>' +
             '<td><textarea data-rc-f="notes" rows="2" style="width:100%;min-width:170px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px" placeholder="מה סוכם, מתי לחזור…"' + dis() + '>' + esc(p.notes || "") + '</textarea></td>' +
             '<td style="white-space:nowrap">' + (w1 ? '<a class="btn sm" data-rc-wa="first" href="' + w1 + '" target="_blank" rel="noopener">פנייה בווטסאפ</a><br>' +
-              '<a class="btn ghost sm" data-rc-wa="details" href="' + w2 + '" target="_blank" rel="noopener" style="margin-top:4px">פרטים</a> <a class="btn ghost sm" data-rc-wa="remind" href="' + w3 + '" target="_blank" rel="noopener" style="margin-top:4px">תזכורת</a> <a class="btn ghost sm" data-rc-wa="explain" href="' + w4 + '" target="_blank" rel="noopener" style="margin-top:4px">הסבר על השירות</a>' : '<span class="muted">אין טלפון</span>') + '<br><a class="btn ghost sm" href="' + RC_SHEET + '" download="מחירון לספקים - ש.מ.ש משקאות.pdf" style="margin-top:4px">מחירון לספקים</a>' +
+              '<a class="btn ghost sm" data-rc-wa="details" href="' + w2 + '" target="_blank" rel="noopener" style="margin-top:4px">פרטים</a> <a class="btn ghost sm" data-rc-wa="remind" href="' + w3 + '" target="_blank" rel="noopener" style="margin-top:4px">תזכורת</a> <a class="btn ghost sm" data-rc-wa="explain" href="' + w4 + '" target="_blank" rel="noopener" style="margin-top:4px">שליחת הסבר על השירות</a>' : '<span class="muted">אין טלפון</span>') + '<br><a class="btn ghost sm" href="' + RC_SHEET + '" download="מחירון לספקים - ש.מ.ש משקאות.pdf" style="margin-top:4px">מחירון לספקים</a>' +
               '<br><button class="linkbtn" data-rc-edit style="margin-top:6px;font-size:13px"' + dis() + '>עריכת פרטים</button> · <button class="linkbtn" data-rc-del style="margin-top:6px;color:var(--bad,#b3261e);font-size:13px"' + dis() + '>הסרה</button></td></tr>';
         }).join("") + '</tbody></table></div></details>';
     }).join("");
@@ -3298,7 +3298,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         row("פנייה אחרונה", p.last_contact_at ? esc(rcWhen(p.last_contact_at)) : "") +
       '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><label>סטטוס <select data-rc-f="status"' + dis() + '>' + st + '</select></label>' +
-        (w1 ? '<a class="btn sm" data-rc-wa="first" href="' + w1 + '" target="_blank" rel="noopener">פנייה בווטסאפ</a><a class="btn ghost sm" data-rc-wa="details" href="' + w2 + '" target="_blank" rel="noopener">פרטים</a><a class="btn ghost sm" data-rc-wa="remind" href="' + w3 + '" target="_blank" rel="noopener">תזכורת</a><a class="btn ghost sm" data-rc-wa="explain" href="' + w4 + '" target="_blank" rel="noopener">הסבר על השירות</a>' : "") +
+        (w1 ? '<a class="btn sm" data-rc-wa="first" href="' + w1 + '" target="_blank" rel="noopener">פנייה בווטסאפ</a><a class="btn ghost sm" data-rc-wa="details" href="' + w2 + '" target="_blank" rel="noopener">פרטים</a><a class="btn ghost sm" data-rc-wa="remind" href="' + w3 + '" target="_blank" rel="noopener">תזכורת</a><a class="btn ghost sm" data-rc-wa="explain" href="' + w4 + '" target="_blank" rel="noopener">שליחת הסבר על השירות</a>' : "") +
         '<a class="btn ghost sm" href="' + RC_SHEET + '" download="מחירון לספקים - ש.מ.ש משקאות.pdf">מחירון לספקים</a></div>' +
       '<label style="display:block;font-weight:700;margin-top:6px">הערות קבועות</label><textarea data-rc-f="notes" rows="2" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px"' + dis() + '>' + esc(p.notes || "") + '</textarea>' +
       '<label style="display:block;font-weight:700;margin-top:12px" for="rc-addlog">מה היה עכשיו? (נשמר ביומן עם תאריך ושעה)</label>' +
