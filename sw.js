@@ -1,6 +1,6 @@
 /* ש.מ.ש CRM: מאפשר התקנה כאפליקציה. דף ה-CRM תמיד נטען מהרשת (כדי שכל עדכון יגיע מיד),
    ונשמר עותק רק לגיבוי כשאין אינטרנט. נתוני הלקוחות לא נשמרים כאן. */
-var C = "sms-crm-v1";
+var C = "sms-crm-v2";
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(C).then(function (c) { return c.addAll(["/icons/icon-192.png", "/icons/icon-512.png"]); }).then(function () { return self.skipWaiting(); }));
 });
