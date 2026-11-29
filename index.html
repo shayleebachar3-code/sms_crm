@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/icon-180.png"><meta name="theme-color" content="#141414"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ש.מ.ש CRM"></head><body>
+<!doctype html><html data-theme="light"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/icon-180.png"><meta name="theme-color" content="#141414"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ש.מ.ש CRM"></head><body>
 <title>ש.מ.ש משקאות CRM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -344,59 +344,87 @@ details.pull[open] > summary { margin-bottom: 10px; }
 .big-n{font-family:var(--font-display);font-size:28px;font-weight:700;line-height:1.1}
 td .btn{margin-inline-end:4px}
 .qtab{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:8px}.qtab th{text-align:right;color:var(--ink-2);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}.qtab td{padding:4px 6px;border-bottom:1px solid var(--line)}.qtab input{width:70px;min-height:34px}.btn.sm{text-decoration:none}.steps{display:grid;gap:8px;margin:8px 0}.stp{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;line-height:1.55}.stp.ok{opacity:.8}
+
+/* ===== ש.מ.ש CRM כאפליקציה (app-design) ===== */
+:root{--a-home:#a8812f;--a-home-s:#f7f0e1;--a-today:#7c3aed;--a-today-s:#f1ebff;--a-clients:#2563eb;--a-clients-s:#e7efff;--a-payments:#0f8f84;--a-payments-s:#dff5f2;--a-events:#e2610f;--a-events-s:#fff0e5;--a-suppliers:#d0307a;--a-suppliers-s:#fde7f1;--a-messages:#e5484d;--a-messages-s:#ffeceb;--a-data:#1d9a4b;--a-data-s:#e3f6ea;--a-settings:#64748b;--a-settings-s:#eef1f5;--gold:#c9a24c;--gold-hi:#e8cf8d;--gold-lo:#a8812f;--area:var(--a-home);--area-s:var(--a-home-s)}
+html[data-theme="light"]{--bg:#f5f4f8;--line:#e4e1ea}
+html[data-area="today"]{--area:var(--a-today);--area-s:var(--a-today-s)}html[data-area="clients"]{--area:var(--a-clients);--area-s:var(--a-clients-s)}html[data-area="payments"]{--area:var(--a-payments);--area-s:var(--a-payments-s)}html[data-area="events"]{--area:var(--a-events);--area-s:var(--a-events-s)}html[data-area="suppliers"]{--area:var(--a-suppliers);--area-s:var(--a-suppliers-s)}html[data-area="messages"]{--area:var(--a-messages);--area-s:var(--a-messages-s)}html[data-area="data"]{--area:var(--a-data);--area-s:var(--a-data-s)}html[data-area="settings"]{--area:var(--a-settings);--area-s:var(--a-settings-s)}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+#app{max-width:1080px}
+#app .old-tabs{display:none!important}
+.app-top{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;padding-block:18px 12px}
+.app-top .brand{min-width:0}
+.app-top .hello{margin:0;font-size:14px;color:var(--ink-2);font-weight:500}
+.app-top h1{font-family:var(--font-display);font-size:28px;line-height:1.15;background:linear-gradient(100deg,var(--gold-lo),var(--gold) 45%,#8a6a22);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:4px;border-bottom:2px solid var(--gold-hi);display:inline-block}
+.app-top .status{margin-top:6px;font-size:12.5px;gap:6px;flex-wrap:wrap}
+.bell{position:relative;flex:0 0 auto;width:48px;height:48px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--gold-lo);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(40,30,60,.06)}
+.bell svg{width:24px;height:24px}
+.bell-n{position:absolute;top:-6px;inset-inline-start:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--bad);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg)}
+html[data-area="home"] #pay-alert{display:none!important}
+.urgent{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;width:100%;text-align:start;border:0;border-radius:18px;padding:14px 16px;margin:4px 0 16px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#d9342b,#b3261e);box-shadow:0 6px 18px rgba(179,38,30,.25)}
+.urgent .u-n{grid-row:1/3;width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:22px;font-weight:700}
+.urgent .u-t{font-size:17px;font-weight:700}
+.urgent .u-s{font-size:13px;opacity:.92}
+.urgent.calm{background:linear-gradient(135deg,#1f8a55,#1f7a4d);box-shadow:0 6px 18px rgba(31,122,77,.2)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+.tile{--c:var(--a-home);--cs:var(--a-home-s);position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:132px;padding:16px;border-radius:22px;border:1px solid color-mix(in srgb,var(--c) 18%,transparent);background:var(--cs);color:var(--ink);text-align:start;cursor:pointer;box-shadow:0 2px 10px rgba(40,30,60,.05);transition:transform .25s cubic-bezier(.22,.61,.36,1),box-shadow .25s}
+.tile::after{content:"";position:absolute;inset-block-start:-34px;inset-inline-end:-34px;width:96px;height:96px;border-radius:50%;background:var(--c);opacity:.12}
+.tile:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(40,30,60,.1)}
+.tile:active{transform:scale(.98)}
+.tile .t-ic{width:46px;height:46px;border-radius:15px;background:var(--c);color:#fff;display:grid;place-items:center;margin-bottom:8px;box-shadow:0 4px 12px color-mix(in srgb,var(--c) 35%,transparent)}
+.tile .t-ic svg{width:24px;height:24px}
+.tile .t-name{font-size:18px;font-weight:700;line-height:1.2}
+.tile .t-sub{font-size:14px;color:color-mix(in srgb,var(--c) 70%,#1d1b20);font-weight:600}
+.tile[data-area="today"]{--c:var(--a-today);--cs:var(--a-today-s)}.tile[data-area="clients"]{--c:var(--a-clients);--cs:var(--a-clients-s)}.tile[data-area="payments"]{--c:var(--a-payments);--cs:var(--a-payments-s)}.tile[data-area="events"]{--c:var(--a-events);--cs:var(--a-events-s)}.tile[data-area="suppliers"]{--c:var(--a-suppliers);--cs:var(--a-suppliers-s)}.tile[data-area="messages"]{--c:var(--a-messages);--cs:var(--a-messages-s)}.tile[data-area="data"]{--c:var(--a-data);--cs:var(--a-data-s)}.tile[data-area="settings"]{--c:var(--a-settings);--cs:var(--a-settings-s)}
+/* every screen: rounded cards, its own colour */
+#app .view>.row-head:first-of-type h2,#app .view>.seg+.row-head h2{display:flex;align-items:center;gap:10px;font-size:22px}
+#app .view>.row-head:first-of-type h2::before,#app .view>.seg+.row-head h2::before{content:"";width:6px;height:24px;border-radius:6px;background:var(--area);flex:0 0 auto}
+#app .kpi,#app .form,#app .tablebox,#app .calbar,#app .sec,#app .att,#app details.pull,#app .tgrp,#app .summary{border-radius:16px}
+#app .kpi{box-shadow:0 2px 10px rgba(40,30,60,.05)}
+#app .view .btn:not(.ghost):not(.danger){border-radius:12px}
+#app .view .btn.ghost{border-radius:12px}
+#app .view>.row-head .btn:not(.ghost){background:var(--area);color:#fff}
+#app .cl-searchbar{border-color:var(--a-clients)!important;border-radius:16px!important}
+.seg{display:flex;gap:6px;padding:5px;margin:0 0 16px;border-radius:16px;background:var(--a-suppliers-s);width:fit-content;max-width:100%}
+.seg-b{border:0;background:transparent;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.seg-b.on{background:var(--surface);color:var(--a-suppliers);box-shadow:0 2px 8px rgba(40,30,60,.08)}
+.set-acts{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+#view-settings .calbar{margin-bottom:0}
+/* bottom bar */
+.appnav{position:fixed;z-index:15;inset-inline:0;bottom:0;margin-inline:auto;max-width:560px;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:2px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.96);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(40,30,60,.08)}
+@media (min-width:600px){.appnav{bottom:14px;border:1px solid var(--line);border-radius:24px;padding-bottom:8px}}
+.appnav button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;border:0;background:none;color:var(--ink-2);font-size:12px;font-weight:600;cursor:pointer;border-radius:14px;padding:6px 2px}
+.appnav button svg{width:24px;height:24px}
+.appnav button[aria-current="page"]{color:var(--area)}
+.appnav button[aria-current="page"] svg{transform:translateY(-1px)}
+.appnav .nav-plus span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.appnav .nav-plus{position:relative;justify-self:center;width:60px;height:60px;min-height:60px;margin-top:-26px;border-radius:50%;justify-content:center;color:#fff;background:linear-gradient(145deg,var(--gold-hi),var(--gold) 45%,var(--gold-lo));box-shadow:0 8px 20px rgba(168,129,47,.45),0 0 0 4px var(--bg)}
+.appnav .nav-plus svg{width:28px;height:28px}
+.toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+@media (max-width:520px){.app-top h1{font-size:25px}.tile{min-height:122px;padding:14px;border-radius:20px}.tile .t-name{font-size:17px}}
+@media (prefers-reduced-motion:reduce){.tile,.tile:hover,.tile:active{transition:none;transform:none}}
 </style>
 
 <div class="wrap" id="app" hidden>
-  <header class="top">
+  <header class="top app-top">
     <div class="brand">
+      <p class="hello" id="app-hello">שלום, שי-לי</p>
       <h1>ש.מ.ש משקאות</h1>
-      <p>לידים, לקוחות, אירועים ויומן במקום אחד</p>
+      <div class="status"><span class="dot" id="dot"></span><span id="statusText">טוען נתונים…</span><button class="btn ghost sm" id="reload-btn" hidden>רענון</button></div>
     </div>
-    <div class="status"><span class="dot" id="dot"></span><span id="statusText">טוען נתונים…</span><button class="btn ghost sm" id="reload-btn" hidden>רענון</button><button class="btn sm" id="install-btn" hidden>📲 התקנה כאפליקציה</button><button class="btn ghost sm" id="lock-btn">נעילה</button></div>
+    <button class="bell" id="app-bell" type="button" aria-label="תזכורות פתוחות"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></g></svg><span class="bell-n num" id="app-bell-n" hidden>0</span></button>
   </header>
 
-  <section class="kpis kpis3" aria-label="סיכום">
+  <section class="kpis kpis3" aria-label="סיכום" id="kpi-strip" hidden>
     <div class="kpi" id="k-pay-box" data-go="pay" role="button" tabindex="0"><div class="lbl">לגבות עכשיו</div><div class="val num" id="k-pay">0</div><div class="sub" id="k-pay-sub">&nbsp;</div></div>
     <div class="kpi" id="k-todo-box" data-go="todo" role="button" tabindex="0"><div class="lbl">לטפל היום</div><div class="val num" id="k-todo">0</div><div class="sub" id="k-todo-sub">&nbsp;</div></div>
     <div class="kpi" id="k-week-box" data-go="events" role="button" tabindex="0"><div class="lbl">אירועים השבוע</div><div class="val num" id="k-week">0</div><div class="sub" id="k-week-sub">&nbsp;</div></div>
   </section>
   <section class="payalert" id="pay-alert" role="alert" hidden></section>
-  <div class="av-banner warn" id="folder-warn" hidden style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span>📁 עוד לא נבחרה תיקייה לשמירת הקבצים. לחצו "בחירת תיקייה" ובחרו את <b>CRM › גיבויים</b> (בתוך "שמש משקאות"). בתוכה יישמרו: חבילות קלוד, הסכמי לקוחות, אישורי הגעה לקוחות וגיבוי נתוני CRM. בינתיים הקבצים יורדים לתיקיית ההורדות.</span><button class="btn sm" type="button" data-act="pick-dir">בחירת תיקייה</button></div>
 
-  <details class="setbar" id="setbar"><summary>⚙️ הגדרות: יומן Google, תיקיית קבצים, גיבוי</summary>
-  <section class="calbar" aria-label="יומן Google">
-    <div class="cs"><b>יומן Google</b><span id="cal-state" class="muted">בודק חיבור…</span></div>
-    <button class="btn sm" id="cal-btn" disabled>חיבור ליומן Google</button>
-    <div class="cs"><button class="btn ghost sm" id="bk-btn" disabled>הורד גיבוי חודשי</button><span class="muted" id="bk-note" style="font-size:13px"></span></div>
-    <details>
-      <summary>הגדרות תזכורות</summary>
-      <div class="calset">
-        <div class="field"><label for="s-hour">שעת התזכורות ביום</label><input id="s-hour" type="time" value="09:00"></div>
-        <div class="field"><label for="s-gd">אישור מוזמנים, ימים לפני האירוע</label><input id="s-gd" type="number" min="1" max="90" value="14"></div>
-        <div class="field"><label for="s-sd">תיאום אספקה, ימים לפני האירוע</label><input id="s-sd" type="number" min="1" max="60" value="3"></div>
-        <div class="field"><label for="s-admin">המספר שלי לסיכום הבוקר בווטסאפ</label><input id="s-admin" type="tel" dir="ltr" inputmode="tel" placeholder="050-0000000"></div>
-        <div class="field check"><input id="s-auto" type="checkbox"><label for="s-auto">סנכרון אוטומטי אחרי כל שינוי</label></div>
-      </div>
-    </details>
-    <details open>
-      <summary>תיקיית קבצים במחשב (הצעות, הסכמים, אישורי הגעה)</summary>
-      <div class="calset">
-        <div class="field" style="grid-column:1/-1"><div class="sub" id="folder-info">טוען…</div></div>
-        <div class="field"><button class="btn sm" type="button" data-act="pick-dir">בחירת תיקייה ראשית</button></div>
-      </div>
-    </details>
-    <details id="bk-det">
-      <summary>גיבוי ושחזור</summary>
-      <div class="calset">
-        <div class="field" style="grid-column:1/-1"><div class="sub" id="bk-info">טוען…</div></div>
-        <div class="field"><button class="btn sm" type="button" data-act="backup">הורדת גיבוי עכשיו</button></div>
-        <div class="field"><label for="bk-file">שחזור מקובץ גיבוי</label><input id="bk-file" type="file" accept=".json,application/json"></div>
-      </div>
-    </details>
-  </section>
-  </details>
 
-  <nav class="tabs" role="tablist" aria-label="תצוגות">
+  <nav class="tabs old-tabs" role="tablist" aria-label="תצוגות">
     <button class="tab" role="tab" data-view="today" aria-selected="true">היום<span class="badge" id="today-badge" hidden>0</span></button>
     <button class="tab" role="tab" data-view="clients" aria-selected="false">לקוחות</button>
     <button class="tab" role="tab" data-view="payments" aria-selected="false">גבייה מלקוחות<span class="badge" id="pay-badge" hidden>0</span></button>
@@ -405,18 +433,38 @@ td .btn{margin-inline-end:4px}
     <button class="tab" role="tab" data-view="recruit" aria-selected="false">גיוס מפיקים</button>
     <button class="tab more-btn" type="button" id="more-btn" aria-expanded="false">עוד ▾</button>
   </nav>
-  <nav class="tabs tabs2" id="more-tabs" aria-label="עוד" hidden>
+  <nav class="tabs tabs2 old-tabs" id="more-tabs" aria-label="עוד" hidden>
     <button class="tab" role="tab" data-view="sources" aria-selected="false">מקורות והמרות</button>
     <button class="tab" role="tab" data-view="messages" aria-selected="false">תבניות הודעה</button>
     <button class="tab" role="tab" data-view="activity" aria-selected="false">תזכורות ויומן פעולות</button>
   </nav>
 
+  <!-- HOME: app tiles -->
+  <section class="view" id="view-home" hidden>
+    <button class="urgent" id="home-urgent" type="button" data-home="today"><span class="u-n num" id="home-urgent-n">0</span><span class="u-t" id="home-urgent-t">דברים דחופים היום</span><span class="u-s" id="home-urgent-s"></span></button>
+    <div class="tiles">
+<button class="tile" type="button" data-home="today" data-area="today"><span class="t-ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></g></svg></span><span class="t-name">היום</span><span class="t-sub" id="ht-today">משימות</span></button>
+      <button class="tile" type="button" data-home="clients" data-area="clients"><span class="t-ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></g></svg></span><span class="t-name">לקוחות</span><span class="t-sub" id="ht-clients">לידים חדשים</span></button>
+      <button class="tile" type="button" data-home="payments" data-area="payments"><span class="t-ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22M6 15h4"/></g></svg></span><span class="t-name">גבייה</span><span class="t-sub" id="ht-payments">פתוח לגבייה</span></button>
+      <button class="tile" type="button" data-home="events" data-area="events"><span class="t-ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 15l2.5 2.5L16 13"/></g></svg></span><span class="t-name">אירועים</span><span class="t-sub" id="ht-events">החודש</span></button>
+      <button class="tile" type="button" data-home="ptnpay" data-area="suppliers"><span class="t-ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></g></svg></span><span class="t-name">ספקים</span><span class="t-sub" id="ht-suppliers">תשלומים וגיוס מפיקים</span></button>
+      <button class="tile" type="button" data-home="messages" data-area="messages"><span class="t-ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></g></svg></span><span class="t-name">הודעות</span><span class="t-sub" id="ht-messages">תבניות מוכנות</span></button>
+      <button class="tile" type="button" data-home="sources" data-area="data"><span class="t-ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></g></svg></span><span class="t-name">נתונים</span><span class="t-sub" id="ht-data">מקורות והמרות</span></button>
+      <button class="tile" type="button" data-home="settings" data-area="settings"><span class="t-ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></g></svg></span><span class="t-name">הגדרות</span><span class="t-sub" id="ht-settings">יומן, גיבוי ותיקיות</span></button>
+    </div>
+  </section>
+
   <!-- TODAY: one list, most important first -->
-  <section class="view" id="view-today">
+  <section class="view" id="view-today" hidden>
+    <div class="row-head"><h2>היום</h2></div>
     <div class="summary" id="today-summary"></div>
     <div id="ptn-sum"></div>
     <div id="today-body"></div>
     <details class="pull" data-k="digest" style="margin-top:18px"><summary><span>סיכום בוקר לשליחה לעצמך בווטסאפ</span></summary><section class="digest" id="digest"></section></details>
+    <details class="pull" id="today-activity" style="margin-top:12px"><summary><span>תזכורות ויומן פעולות</span></summary>
+    <section class="att"><h3>תזכורות פתוחות <span class="count num" id="rm-count">0</span></h3><div id="rm-list"></div></section>
+    <section class="sec"><div class="row-head"><h2>יומן פעולות</h2><div class="field" style="min-width:200px"><label for="al-filter">סוג פעולה</label><select id="al-filter"><option value="">הכל</option><option value="status_change">שינוי סטטוס</option><option value="stage_change">מעבר שלב</option><option value="message_sent">הודעה נשלחה</option><option value="pdf_generated">הופק PDF</option><option value="payment">תשלום</option><option value="rsvp_sent">טופס אישורי הגעה נשלח</option><option value="rsvp_received">טופס אישורי הגעה התקבל</option><option value="agreement_created">הסכם נוצר</option><option value="agreement_signed">הסכם נחתם</option></select></div></div><div id="al-list"></div></section>
+    </details>
   </section>
 
   <!-- CLIENTS -->
@@ -455,6 +503,7 @@ td .btn{margin-inline-end:4px}
 
   <!-- PARTNER PAYOUTS: money you pay to suppliers who referred couples -->
   <section class="view" id="view-ptnpay" hidden>
+    <div class="seg" role="group" aria-label="ספקים"><button type="button" class="seg-b on" aria-current="page" data-home="ptnpay">תשלומים לספקים</button><button type="button" class="seg-b" data-home="recruit">גיוס מפיקים</button></div>
     <div class="row-head"><h2>תשלומים לספקים: כסף שאתה משלם</h2></div>
     <p class="muted" style="margin:-6px 0 14px;font-size:14px">ספק חדש מוסיפים בלשונית "גיוס מפיקים", ומסמנים אותו "מעוניין". על כל אירוע שספק הפנה, שהתקיים ושולם במלואו, מגיע לספק תשלום בחודש שאחרי האירוע. בכל חודש סופרים מחדש: האירוע הראשון עד השלישי בחודש 300 ₪ כל אחד, הרביעי עד השישי 400 ₪, מהשביעי 500 ₪. ליד משויך לספק מתוך כרטיס הלקוח, כשמקור ההגעה הוא "שיתופי פעולה".</p>
     <div id="ptn-box"></div>
@@ -462,6 +511,7 @@ td .btn{margin-inline-end:4px}
 
   <!-- RECRUIT: wedding producers to contact for the referral program -->
   <section class="view" id="view-recruit" hidden>
+    <div class="seg" role="group" aria-label="ספקים"><button type="button" class="seg-b" data-home="ptnpay">תשלומים לספקים</button><button type="button" class="seg-b on" aria-current="page" data-home="recruit">גיוס מפיקים</button></div>
     <div class="row-head"><h2>גיוס מפיקים לשיתופי פעולה</h2><button class="btn sm" data-rc-new="open">+ מפיק חדש</button></div>
     <div class="form" id="rc-new" hidden style="padding:12px 16px">
       <div class="fields">
@@ -546,8 +596,7 @@ td .btn{margin-inline-end:4px}
 
   <!-- MESSAGES -->
   <section class="view" id="view-activity" hidden>
-    <section class="att"><h3>תזכורות פתוחות <span class="count num" id="rm-count">0</span></h3><div id="rm-list"></div></section>
-    <section class="sec"><div class="row-head"><h2>יומן פעולות</h2><div class="field" style="min-width:200px"><label for="al-filter">סוג פעולה</label><select id="al-filter"><option value="">הכל</option><option value="status_change">שינוי סטטוס</option><option value="stage_change">מעבר שלב</option><option value="message_sent">הודעה נשלחה</option><option value="pdf_generated">הופק PDF</option><option value="payment">תשלום</option><option value="rsvp_sent">טופס אישורי הגעה נשלח</option><option value="rsvp_received">טופס אישורי הגעה התקבל</option><option value="agreement_created">הסכם נוצר</option><option value="agreement_signed">הסכם נחתם</option></select></div></div><div id="al-list"></div></section>
+    <!-- moved into "היום" (details#today-activity) -->
   </section>
 
   <section class="view" id="view-messages" hidden>
@@ -556,7 +605,51 @@ td .btn{margin-inline-end:4px}
     </div>
     <div class="msgs" id="msgs"></div>
   </section>
+
+  <!-- SETTINGS: moved here from the drawer at the top of every screen -->
+  <section class="view" id="view-settings" hidden>
+    <div class="row-head"><h2>הגדרות</h2></div>
+  <div class="av-banner warn" id="folder-warn" hidden style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span>📁 עוד לא נבחרה תיקייה לשמירת הקבצים. לחצו "בחירת תיקייה" ובחרו את <b>CRM › גיבויים</b> (בתוך "שמש משקאות"). בתוכה יישמרו: חבילות קלוד, הסכמי לקוחות, אישורי הגעה לקוחות וגיבוי נתוני CRM. בינתיים הקבצים יורדים לתיקיית ההורדות.</span><button class="btn sm" type="button" data-act="pick-dir">בחירת תיקייה</button></div>
+    <div class="set-acts"><button class="btn sm" id="install-btn" hidden>📲 התקנה כאפליקציה</button><button class="btn ghost sm" id="lock-btn">נעילת ה-CRM</button></div>
+  <section class="calbar" aria-label="יומן Google">
+    <div class="cs"><b>יומן Google</b><span id="cal-state" class="muted">בודק חיבור…</span></div>
+    <button class="btn sm" id="cal-btn" disabled>חיבור ליומן Google</button>
+    <div class="cs"><button class="btn ghost sm" id="bk-btn" disabled>הורד גיבוי חודשי</button><span class="muted" id="bk-note" style="font-size:13px"></span></div>
+    <details>
+      <summary>הגדרות תזכורות</summary>
+      <div class="calset">
+        <div class="field"><label for="s-hour">שעת התזכורות ביום</label><input id="s-hour" type="time" value="09:00"></div>
+        <div class="field"><label for="s-gd">אישור מוזמנים, ימים לפני האירוע</label><input id="s-gd" type="number" min="1" max="90" value="14"></div>
+        <div class="field"><label for="s-sd">תיאום אספקה, ימים לפני האירוע</label><input id="s-sd" type="number" min="1" max="60" value="3"></div>
+        <div class="field"><label for="s-admin">המספר שלי לסיכום הבוקר בווטסאפ</label><input id="s-admin" type="tel" dir="ltr" inputmode="tel" placeholder="050-0000000"></div>
+        <div class="field check"><input id="s-auto" type="checkbox"><label for="s-auto">סנכרון אוטומטי אחרי כל שינוי</label></div>
+      </div>
+    </details>
+    <details open>
+      <summary>תיקיית קבצים במחשב (הצעות, הסכמים, אישורי הגעה)</summary>
+      <div class="calset">
+        <div class="field" style="grid-column:1/-1"><div class="sub" id="folder-info">טוען…</div></div>
+        <div class="field"><button class="btn sm" type="button" data-act="pick-dir">בחירת תיקייה ראשית</button></div>
+      </div>
+    </details>
+    <details id="bk-det">
+      <summary>גיבוי ושחזור</summary>
+      <div class="calset">
+        <div class="field" style="grid-column:1/-1"><div class="sub" id="bk-info">טוען…</div></div>
+        <div class="field"><button class="btn sm" type="button" data-act="backup">הורדת גיבוי עכשיו</button></div>
+        <div class="field"><label for="bk-file">שחזור מקובץ גיבוי</label><input id="bk-file" type="file" accept=".json,application/json"></div>
+      </div>
+    </details>
+  </section>
+  </section>
 </div>
+<nav class="appnav" id="appnav" aria-label="ניווט ראשי">
+  <button type="button" data-home="home" data-area="home"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></g></svg><span>בית</span></button>
+  <button type="button" data-home="clients" data-area="clients"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></g></svg><span>לקוחות</span></button>
+  <button type="button" class="nav-plus" id="nav-plus" aria-label="ליד חדש"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g></svg><span>ליד חדש</span></button>
+  <button type="button" data-home="payments" data-area="payments"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22M6 15h4"/></g></svg><span>גבייה</span></button>
+  <button type="button" data-home="events" data-area="events"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 15l2.5 2.5L16 13"/></g></svg><span>אירועים</span></button>
+</nav>
 
 <div class="lock" id="lock"><form class="lockbox" id="lock-form" autocomplete="on">
   <h2 id="lk-title">כניסה ל-CRM</h2>
@@ -3353,13 +3446,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     }
   });
 
-  function renderAll() { renderFormSources(); renderToday(); renderKpis(); renderDigest(); renderAvail(); renderBoard(); renderPayments(); renderPartners();renderPayAlert(); renderSources(); renderEvents(); renderMessages(); renderSheet(false); renderCal(); renderActivity(); renderCharges(); renderNudges(); renderLock(); renderFormCal(); maybeAutoSync(); }
+  function renderAll() { renderFormSources(); renderToday(); renderKpis(); renderDigest(); renderAvail(); renderBoard(); renderPayments(); renderPartners();renderPayAlert(); renderSources(); renderEvents(); renderMessages(); renderSheet(false); renderCal(); renderActivity(); renderCharges(); renderNudges(); renderLock(); renderFormCal(); maybeAutoSync(); try { renderHome(); } catch (e) {} }
 
   /* ---- tabs ---- */
-  var VIEWS = ["today", "clients", "payments", "ptnpay", "events", "recruit", "sources", "messages", "activity"], MORE_VIEWS = ["sources", "messages", "activity"];
+  var VIEWS = ["home", "today", "clients", "payments", "ptnpay", "events", "recruit", "sources", "messages", "activity", "settings"], MORE_VIEWS = ["sources", "messages", "activity"];
   function showView(v) {
     if (v === "availability") v = "events"; /* old links: availability now lives inside the events calendar */
-    if (VIEWS.indexOf(v) < 0) v = "today";
+    if (VIEWS.indexOf(v) < 0) v = "home";
+    if (v === "activity") { v = "today"; var ta = $("today-activity"); if (ta) ta.open = true; } /* תזכורות ויומן פעולות עברו לתוך "היום" */
+    try { appArea(v); } catch (e) {}
     var mt = $("more-tabs"); if (mt && MORE_VIEWS.indexOf(v) >= 0) { mt.hidden = false; $("more-btn").setAttribute("aria-expanded", "true"); }
     var mb = $("more-btn"); if (mb) mb.classList.toggle("on", MORE_VIEWS.indexOf(v) >= 0);
     var prevView = (document.querySelector(".view:not([hidden])") || {}).id;
@@ -3370,6 +3465,58 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   document.querySelectorAll(".tab[data-view]").forEach(function (t) { t.addEventListener("click", function () { location.hash = t.dataset.view; showView(t.dataset.view); }); });
   $("more-btn").addEventListener("click", function () { var mt = $("more-tabs"); mt.hidden = !mt.hidden; this.setAttribute("aria-expanded", mt.hidden ? "false" : "true"); });
   window.addEventListener("hashchange", function () { showView(location.hash.slice(1)); });
+
+  /* ---- מסך הבית של האפליקציה: אריחים, פס דחוף, פעמון וסרגל תחתון. רק ניווט ותצוגה, בלי לוגיקה עסקית ---- */
+  var AREA = { home: "home", today: "today", activity: "today", clients: "clients", payments: "payments", ptnpay: "suppliers", recruit: "suppliers", events: "events", messages: "messages", sources: "data", settings: "settings" };
+  function appArea(v) {
+    var a = AREA[v] || "home";
+    document.documentElement.setAttribute("data-area", a);
+    document.querySelectorAll("#appnav [data-area]").forEach(function (b) { if (b.dataset.area === a) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    if (v === "home") { try { renderHome(); } catch (e) {} }
+  }
+  function appGo(v) { location.hash = v; showView(v); window.scrollTo(0, 0); }
+  function renderHome() {
+    var h = new Date().getHours(), hi = $("app-hello");
+    if (hi) hi.textContent = (h >= 5 && h < 12 ? "בוקר טוב" : h >= 12 && h < 17 ? "צהריים טובים" : h >= 17 && h < 22 ? "ערב טוב" : "לילה טוב") + ", שי-לי";
+    var set = function (id, t) { var el = $(id); if (el) el.textContent = t; };
+    if (!loaded.clients) { ["today", "clients", "payments", "events"].forEach(function (k) { set("ht-" + k, "טוען…"); }); return; }
+    var tc = (typeof todoCount === "object" && todoCount) || { now: 0, today: 0 }, nTodo = (tc.now || 0) + (tc.today || 0);
+    set("ht-today", nTodo ? (nTodo === 1 ? "משימה אחת" : nTodo + " משימות") : "הכל מטופל ✓");
+    var u = $("home-urgent"); if (u) {
+      u.classList.toggle("calm", !tc.now);
+      set("home-urgent-n", tc.now ? tc.now : "✓");
+      set("home-urgent-t", tc.now ? (tc.now === 1 ? "דבר דחוף היום" : "דברים דחופים היום") : "אין משהו דחוף היום");
+      var pl = []; try { pl = openPayList().filter(payToday); } catch (e) {}
+      set("home-urgent-s", pl.length ? (pl.length === 1 ? "מתוכם תשלום אחד לסגור עכשיו" : "מתוכם " + pl.length + " תשלומים לסגור עכשיו") : (tc.today ? (tc.today === 1 ? "ועוד דבר אחד להיום" : "ועוד " + tc.today + " דברים להיום") : ""));
+    }
+    var nNew = state.clients.filter(function (c) { return !c.example && stageOf(c) === "ליד חדש"; }).length;
+    set("ht-clients", nNew ? (nNew === 1 ? "ליד חדש אחד" : nNew + " לידים חדשים") : "אין לידים חדשים");
+    var all = [], sum = 0; try { all = openPayList(); sum = all.reduce(function (t, c) { return t + (payOf(c).bal || 0); }, 0); } catch (e) {}
+    set("ht-payments", all.length ? shekel(sum) + " פתוח" : "אין תשלומים פתוחים");
+    var ym = todayStr().slice(0, 7), ev = []; try { ev = allEvents().filter(function (e) { return e.date && String(e.date).slice(0, 7) === ym && !e.example; }); } catch (e) {}
+    set("ht-events", ev.length ? (ev.length === 1 ? "אירוע אחד החודש" : ev.length + " החודש") : "אין אירועים החודש");
+    var pn = 0; try { pn = (state.pstmt || []).filter(ptnIsNext).length; } catch (e) {}
+    set("ht-suppliers", pn ? pn + " לתשלום ב-1 לחודש" : "תשלומים וגיוס מפיקים");
+    var nm = state.clients.filter(function (c) { return !c.example && String(c.createdAt || "").slice(0, 7) === ym; }).length;
+    set("ht-data", nm === 1 ? "ליד אחד החודש" : nm + " לידים החודש");
+    var fw = $("folder-warn"); set("ht-settings", fw && !fw.hidden && fw.querySelector("button") && !fw.querySelector("button").hidden ? "📁 צריך לבחור תיקייה" : "יומן, גיבוי ותיקיות");
+    var rc = 0; try { rc = (state.reminders || []).filter(function (r) { return !r.done && new Date(r.due_at).getTime() <= Date.now() + 86400000; }).length; } catch (e) {}
+    var bn = $("app-bell-n"); if (bn) { bn.textContent = rc; bn.hidden = !rc; }
+    var bl = $("app-bell"); if (bl) bl.setAttribute("aria-label", rc ? rc + " תזכורות פתוחות" : "אין תזכורות פתוחות");
+  }
+  window.__renderHome = function () { try { renderHome(); } catch (e) {} };
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-home]"); if (!t) return;
+    appGo(t.dataset.home);
+  });
+  try {
+    $("app-bell").addEventListener("click", function () { appGo("today"); var ta = $("today-activity"); if (ta) { ta.open = true; setTimeout(function () { ta.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); } });
+    $("nav-plus").addEventListener("click", function () {
+      appGo("clients"); var f = $("client-form");
+      if (f && f.hidden) $("toggle-client-form").click(); else if (f) f.querySelector("input").focus();
+      if (f) setTimeout(function () { f.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+    });
+  } catch (e) {}
 
   /* ---- top tiles: every tile jumps straight to its topic ---- */
   function goTo(view, id) {
