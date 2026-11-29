@@ -1399,10 +1399,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   /* חינה של ההורים (שי-לי, 30.11.2026): שאלת כן/לא. רק כשמסומן וי נפתחים פרטי האירוע הנוסף; אחרת סגור תמיד. נשמר בשדה henna. */
   /* בכרטיס החינה: תזכורת שזה סידור החינה, וחזרה לכרטיס החתונה */
+  function hennaBenefitTxt(p) {
+    var h = (p && p.henna) || {};
+    return h.benefit === "discount" ? " <b>הטבה שהובטחה: הנחה של 500 ₪ על החינה.</b>" : h.benefit === "gift" ? " <b>הטבה שהובטחה: מוצר מתנה" + (h.gift ? " (" + esc(h.gift) + ")" : "") + ".</b>" : "";
+  }
   function hennaBack(c) {
     if (!c.parentId) return "";
     var p = byId(state.clients, c.parentId);
-    return '<div class="av-banner warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span>🥃 זה סידור חבילת <b>החינה</b> של ההורים. מה שמסדרים כאן נכנס רק להצעה של החינה.</span>' +
+    return '<div class="av-banner warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span>🥃 זה סידור חבילת <b>החינה</b> של ההורים. מה שמסדרים כאן נכנס רק להצעה של החינה.' + hennaBenefitTxt(p) + '</span>' +
       (p ? '<button type="button" class="btn ghost sm" data-act="henna-back">חזרה לכרטיס החתונה</button>' : "") + '</div>';
   }
   function hennaBox(c) {
@@ -1411,7 +1415,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var inp = function (k, type, label, extra) { return '<div class="field"><label>' + label + '</label><input data-henna="' + k + '" type="' + type + '" value="' + esc(h[k] == null ? "" : h[k]) + '"' + (extra || "") + d + '></div>'; };
     var pk = '<div class="field"><label>חבילה לחינה</label><select data-henna="pkg"' + d + '><option value="">—</option>' + Object.keys(BPK).map(function (n) { return '<option value="' + esc(n) + '"' + (h.pkg === n ? " selected" : "") + '>' + esc(BPK[n].en + " · " + BPK[n].he) + '</option>'; }).join("") + '</select></div>';
     return '<div style="padding:10px 0;border-top:1px solid var(--line)"><label style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer"><input type="checkbox" data-henna="on"' + (on ? " checked" : "") + d + '> ההורים מתכננים גם חינה?</label>' +
-      (on ? '<div class="fields" style="margin-top:8px">' + inp("guests", "number", "כמות מוזמנים לחינה", ' min="0" inputmode="numeric"') + inp("date", "date", "תאריך החינה") + inp("venue", "text", "מיקום החינה") + pk + '</div>' +
+      (on ? '<div class="fields" style="margin-top:8px">' + inp("guests", "number", "כמות מוזמנים לחינה", ' min="0" inputmode="numeric"') + inp("date", "date", "תאריך החינה") + inp("venue", "text", "מיקום החינה") + pk +
+          '<div class="field"><label>הטבה על החינה</label><select data-henna="benefit"' + d + '>' + [["", "ללא הטבה"], ["discount", "הנחה של 500 ₪"], ["gift", "מוצר מתנה"]].map(function (o) { return '<option value="' + o[0] + '"' + ((h.benefit || "") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
+          (h.benefit === "gift" ? inp("gift", "text", "איזה מוצר מתנה") : "") + '</div>' +
         '<div class="field" style="margin-top:8px"><label>שינויים והערות לחינה</label><textarea data-henna="notes" rows="2" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px"' + d + '>' + esc(h.notes || "") + '</textarea></div>' +
         '<div style="margin-top:8px">' + (h.cardId && byId(state.clients, h.cardId) ? '<button type="button" class="btn sm" data-act="henna-open"' + d + '>🥃 סידור חבילת החינה: מותגים, החלפות וקוקטייל (כמו בחתונה)</button>' : '<button type="button" class="btn sm" data-act="henna-card"' + d + '>🥃 סידור חבילת החינה: מותגים, החלפות וקוקטייל (כמו בחתונה)</button><div class="muted" style="font-size:12.5px;margin-top:4px">נפתח סידור חבילה מלא לחינה, בדיוק כמו בחתונה: קהל, ערב, קוקטייל בר, מה שותים, הסרת מוצרים, בחירת חבילה והחלפת מותגים, והפקת קובץ הצעה לחינה בלבד. ההצעה של החתונה לא משתנה.</div>') + '</div>' : "") + '</div>';
   }
@@ -2037,7 +2043,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       field("הערה", "cl-note", '<textarea id="cl-note" rows="2" placeholder="למשל: מקדמה בהעברה, היתרה ביום האירוע"></textarea>') +
       '<div class="bal" id="cl-bal"></div>' +
       (rsvpReady ? '<div class="fl">לשלוח ללקוח עכשיו בווטסאפ</div><div class="opts">' +
-        '<label class="opt"><input type="checkbox" id="cl-rsvp" checked>טופס אישורי הגעה ושינויים בחבילה (הלקוח ממלא וחותם אונליין)</label>' +
+        '<label class="opt"><input type="checkbox" id="cl-rsvp">טופס אישורי הגעה עכשיו (בדרך כלל נשלח כ-9 ימים לפני האירוע, והמערכת תזכיר)</label>' +
         '<label class="opt"><input type="checkbox" id="cl-agr"' + (agrOf(id).some(function (a) { return a.status !== "void"; }) || !c.eventDate ? "" : " checked") + (c.eventDate ? "" : " disabled") + '>הסכם שירות לחתימה' + (c.eventDate ? "" : " (צריך תאריך אירוע)") + '</label>' +
         '<select id="cl-remote" aria-label="אופן סגירת העסקה"><option value="1">ההסכם נסגר מרחוק (טלפון / וואטסאפ)</option><option value="0">נסגר פנים מול פנים</option></select>' +
         (c.phone ? "" : '<div class="av-banner warn">אין טלפון בכרטיס. אפשר להעתיק את ההודעה ולשלוח ידנית.</div>') + '</div>' : "") + '</div>' +
@@ -2329,6 +2335,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       return arow({ cid: c.id, title: c.name, sub: (c.eventDate ? esc(fmtDate(c.eventDate)) + " · לשלם עד " + esc(fmtDate(payDue(c))) + " · " : "") + (p.value ? "יתרה לתשלום " + shekel(p.bal) : "שווי עסקה לא הוזן"), chips: [[s.t, s.cls || "warn"]],
         acts: '<button class="btn sm" data-act="pay-add"' + dis() + '>רישום תשלום</button>' + payRemBtn(c) + '<button class="btn ghost sm" data-act="open-id">פתיחת כרטיס</button>' });
     });
+    /* מסמכים לחתימה (שי-לי, 30.11.2026): הסכם אחרי סגירה, וטופס אישורי הגעה כ-9 ימים לפני האירוע */
+    var rAg = state.clients.filter(function (c) { return isWon(c) && agrNeedsSend(c); }).map(function (c) {
+      return arow({ cid: c.id, title: c.name, sub: "העסקה נסגרה" + (c.eventDate ? " · אירוע " + esc(fmtDate(c.eventDate)) : ""), chips: [["הסכם לחתימה עוד לא נשלח", "warn"]], acts: '<button class="btn sm" data-act="open-id">פתיחה ושליחת ההסכם</button>' });
+    });
+    var rRs = !rsvpReady ? [] : state.clients.filter(function (c) { return isWon(c) && c.eventDate && daysUntil(c.eventDate) >= 0 && daysUntil(c.eventDate) <= RSVP_DAYS && !rsvpOf(c.id)[0]; }).map(function (c) {
+      var dd = daysUntil(c.eventDate);
+      return arow({ cid: c.id, title: c.name, sub: "האירוע " + esc(fmtDate(c.eventDate)) + (dd === 0 ? " · היום" : " · בעוד " + dd + " ימים"), chips: [["טופס אישורי הגעה עוד לא נשלח", "warn"]], acts: '<button class="btn sm" data-act="open-id">פתיחה ושליחת הטופס</button>' });
+    });
     var rR = rsvpInbox().map(function (f) {
       var c = byId(state.clients, f.client_id), a = f.answers || {};
       return arow({ cid: f.client_id, title: c ? c.name : "לקוח", sub: esc("מילאו וחתמו " + ago(f.submitted_at) + " · " + (a.guests || "?") + " אישורי הגעה" + (a.wants_changes ? " · ביקשו שינויים בחבילה" : " · בלי שינויים")),
@@ -2348,7 +2362,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var rF2u = rF2.filter(function (x, i) { return rfOf(rfList[i]).left <= RF_WARN; }), rF2l = rF2.filter(function (x, i) { return rfOf(rfList[i]).left > RF_WARN; });
     var G = {
       now: [["💰 תשלומים שחייבים להיסגר", rPayU, "sec-pay-now"], ["📝 טפסים שהתקבלו: להפיק הצעה סופית", rR, "sec-rsvp"], ["⚠️ שני אירועים באותו תאריך", rX], ["💳 זיכויים: להחזיר כסף לפני התקרה", rF2u], ["🟢 תורך בתהליך של לקוח", nOwner]],
-      today: [["👋 לידים חדשים", rN, "sec-new"], ["📞 פולואפים להיום ובאיחור", rH, "sec-follow"], ["✉️ הודעות מוכנות לשליחה ללקוחות", nSys], ["❗ עסקאות סגורות עם מידע חסר", missing], ["📦 אירועים שהסתיימו: לבקש פירוט לזיכוי", rF1], ["💳 זיכויים בתהליך", rF2l]],
+      today: [["👋 לידים חדשים", rN, "sec-new"], ["📄 הסכם לשלוח לחתימה", rAg], ["📝 טופס אישורי הגעה לשלוח (9 ימים לפני)", rRs], ["📞 פולואפים להיום ובאיחור", rH, "sec-follow"], ["✉️ הודעות מוכנות לשליחה ללקוחות", nSys], ["❗ עסקאות סגורות עם מידע חסר", missing], ["📦 אירועים שהסתיימו: לבקש פירוט לזיכוי", rF1], ["💳 זיכויים בתהליך", rF2l]],
       later: [["💰 תשלומים פתוחים (עוד לא דחופים)", rP, "sec-pay"], ["🤔 מתלבטים בלי קשר " + NO_CONTACT_DAYS + "+ ימים", rC], ["⏳ שלבים שמגיעים בקרוב", nWait], ["📅 אירועים ב-" + SOON_DAYS + " הימים הקרובים", rE], ["💾 גיבוי חודשי", rB]]
     };
     var cnt = function (g) { return G[g].reduce(function (t, s) { return t + s[1].length; }, 0); };
@@ -2521,7 +2535,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             field("מה קרה / מה סוכם", "g-text", '<textarea id="g-text" rows="2"' + dis() + '></textarea>') +
             '<button class="btn" data-act="add-log"' + dis() + '>הוספה</button></div>' + logHtml + '</section>' + sb.act;
         var p = payOf(c);
-        return grpS("g-details", "👤 פרטי הלקוח והאירוע", details, !won, (c.eventDate ? fmtDate(c.eventDate) : "אין תאריך") + (c.guests ? " · " + c.guests + " מוזמנים" : "") + (c.hallName ? " · מקבל: " + c.hallName : "")) +
+        return grpS("g-details", "👤 פרטי הלקוח והאירוע", details + (won ? hennaBox(c) : ""), !won, (c.eventDate ? fmtDate(c.eventDate) : "אין תאריך") + (c.guests ? " · " + c.guests + " מוזמנים" : "") + (c.hallName ? " · מקבל: " + c.hallName : "")) +
           (won ? "" : grpS("g-call", "🗣️ שיחת אפיון", callGuide(c), !(c.offers || []).length, "שאלות לפי סדר עד הפקת ההצעה, עם הערה לכל שאלה")) +
           grpS("g-pkg", c.parentId ? "🥃 חבילת החינה והצעת מחיר" : "🥃 חבילה והצעת מחיר", hennaBack(c) + barSection(c) + quoteSection(c) + sb.pk + offersSec, !won, (c.quote && c.quote.en ? c.quote.en + " · " + shekel(c.quote.total) : "עוד לא הופקה הצעה")) +
           (won ? grpS("g-pay", "💰 תשלום וזיכוי", debtBanner(c) + sheetExtra(c), true, p.value ? (p.bal ? "יתרה " + shekel(p.bal) : "שולם במלואו ✓") : "חסר שווי עסקה") : "") +
@@ -2550,7 +2564,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     }
     if (f && f.status === "submitted" && rsvpNeedsAck(c, f)) return box("bad", "📝 הצעד הבא: הלקוח ביקש שינוי במילים שלו, צריך אותך", '"' + esc(String((f.answers || {}).add || (f.answers || {}).notes || "").slice(0, 160)) + '"', '<button class="btn sm" data-act="go-grp" data-g="g-docs">לבדיקת הבקשה</button>');
     if (f && f.status === "submitted") return box("good", "📝 הצעד הבא: הלקוח מילא את הטופס, להפיק הצעה סופית", esc(((f.answers || {}).guests || "?") + " אישורי הגעה · מקבל החבילה: " + ((f.answers || {}).hall_name || "לא מולא")), '<button class="btn sm" data-rs="apply" data-fid="' + esc(f.id) + '"' + (rsvpBusy[c.id] ? " disabled" : "") + dis() + '>' + (rsvpBusy[c.id] ? "מפיק הצעה…" : "הפקת הצעה סופית לפי הטופס") + '</button>');
-    if (won && rsvpReady && !f && (!c.eventDate || c.eventDate >= todayStr())) return box("warn", "📝 הצעד הבא: לשלוח ללקוח טופס אישורי הגעה", "הלקוח ימלא כמה אורחים אישרו הגעה ומי מקבל את החבילה, ויחתום.", '<button class="btn sm" data-rs="new"' + dis() + '>יצירת טופס ושליחה בווטסאפ</button>');
+    if (won && agrNeedsSend(c)) {
+      var agl = agrOf(c.id).filter(function (a) { return a.status !== "void"; }), ag0 = agl[0];
+      if (!ag0) return box("warn", "📄 הצעד הבא: לשלוח ללקוח את ההסכם לחתימה", "העסקה נסגרה. יוצרים את ההסכם ושולחים לו בווטסאפ, והוא חותם מהנייד.", '<button class="btn sm" data-act="agr-quick"' + dis() + '>יצירת ההסכם</button>');
+      var agMsg = "היי " + (String(c.name || "").split(" ")[0] || "") + " 🥂 מצורף ההסכם לחתימה דיגיטלית, לוקח דקה: " + agrLink(ag0);
+      return box("warn", "📄 הצעד הבא: לשלוח ללקוח את ההסכם לחתימה", "ההסכם מוכן. לוחצים על שליחה, וההודעה נפתחת בווטסאפ.", (w ? '<a class="btn sm" data-agr-sent="1" href="https://wa.me/' + w + '?text=' + encodeURIComponent(agMsg) + '" target="_blank" rel="noopener">שליחת ההסכם בווטסאפ</a>' : '<span class="chip bad">אין טלפון בכרטיס</span>') + '<button class="btn ghost sm" data-act="agr-mark-sent"' + dis() + '>סימנתי שנשלח</button>');
+    }
+    if (won && rsvpReady && !f && c.eventDate && c.eventDate >= todayStr() && daysUntil(c.eventDate) <= RSVP_DAYS) return box("warn", "📝 הצעד הבא: לשלוח ללקוח טופס אישורי הגעה", "הלקוח ימלא כמה אורחים אישרו הגעה ומי מקבל את החבילה, ויחתום.", '<button class="btn sm" data-rs="new"' + dis() + '>יצירת טופס ושליחה בווטסאפ</button>');
     var L0 = won ? journeyLight(c) : null;
     if (L0 && (L0.k === "system" || L0.k === "owner")) {
       var info = stageInfo(c.pipelineStage);
@@ -3613,7 +3633,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var t = e.target, card = t.closest(".card");
     if (t.dataset.act === "stage" && card) setStatus2(card.dataset.id, t.value);
     if (t.dataset.act === "sheet-stage" && openId) setStatus2(openId, t.value);
-    if (t.dataset.henna && openId) { var hc = byId(state.clients, openId); if (hc) { var hh = Object.assign({}, hc.henna || {}), hk = t.dataset.henna; hh[hk] = t.type === "checkbox" ? t.checked : (hk === "guests" ? (Number(t.value) || 0) : t.value); guard(async function () { await patch("clients", openId, { henna: hh }); if (hk === "on") renderSheet(true); }); } }
+    if (t.dataset.henna && openId) { var hc = byId(state.clients, openId); if (hc) { var hh = Object.assign({}, hc.henna || {}), hk = t.dataset.henna; hh[hk] = t.type === "checkbox" ? t.checked : (hk === "guests" ? (Number(t.value) || 0) : t.value); guard(async function () { await patch("clients", openId, { henna: hh }); if (hk === "on" || hk === "benefit") renderSheet(true); }); } }
     if (t.dataset.cq && openId) { var cc = byId(state.clients, openId); if (cc) { var ca = Object.assign({}, cc.callAnswers || {}); ca[t.dataset.cq] = t.value; guard(function () { return patch("clients", openId, { callAnswers: ca }); }); } }
     if (t.dataset.field && openId) {
       var d = {}; d[t.dataset.field] = NUMERIC[t.dataset.field] ? (Number(t.value) || 0) : t.value;
@@ -3660,6 +3680,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     else if (act === "start" && cid) openSheet(cid);
     else if (act === "snooze" && (cid || openId)) { var sid = cid || openId; guard(function () { return patch("clients", sid, { followUp: addDays(3) }); }); toast("הפולואפ נדחה ב-3 ימים"); }
     else if (act === "copy-about") { (navigator.clipboard ? navigator.clipboard.writeText(ABOUT_ME) : Promise.reject()).then(function () { toast("ההסבר הועתק"); }, function () { prompt("העתיקו:", ABOUT_ME); }); }
+    else if (act === "agr-quick" && openId && canWrite) { var aqid = openId; guard(async function () { var tk = await agrCreate(aqid, true, true); if (tk) { await loadAll(); renderSheet(true); toast("ההסכם נוצר. עכשיו לוחצים על שליחה בווטסאפ"); } }); }
+    else if (act === "agr-mark-sent" && openId && canWrite) { var amid = openId; guard(async function () { await patch("clients", amid, { agrSentAt: new Date().toISOString() }); renderSheet(true); toast("סומן שההסכם נשלח"); }); }
     else if (act === "henna-back" && openId) { var hb = byId(state.clients, openId); if (hb && hb.parentId) openSheet(hb.parentId); }
     else if (act === "henna-open" && openId) { var hw = byId(state.clients, openId); if (hw && hw.henna && hw.henna.cardId) openSheet(hw.henna.cardId); }
     else if (act === "henna-card" && openId && canWrite) {
@@ -4893,6 +4915,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   async function sha256hex(str) { var b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)); return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
   function agrLink(a) { return AGR.site + "/sign.html?t=" + a.token; }
+  var RSVP_DAYS = 9; /* טופס אישורי הגעה נשלח כ-9 ימים לפני האירוע (שי-לי, 30.11.2026) */
+  /* הסכם שצריך לשלוח: אין הסכם חתום, ועוד לא סומן שנשלח בווטסאפ */
+  function agrNeedsSend(c) { var l = agrOf(c.id).filter(function (a) { return a.status !== "void"; }); return !l.some(function (a) { return a.status === "signed"; }) && !c.agrSentAt; }
   function agrOf(cid) { return (state.agreements || []).filter(function (a) { return a.client_id === cid; }).sort(function (x, y) { return x.created_at < y.created_at ? 1 : -1; }); }
   async function agrCreate(id, remote, quiet) {
     var c = byId(state.clients, id); if (!c || !canWrite) return "";
@@ -4954,12 +4979,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function agrAutoSave() {
     (state.agreements || []).forEach(function (a) { var done = false; try { done = !!localStorage.getItem("sms_agr_" + a.id); } catch (e) {} if (a.status === "signed" && !done) agrSave(a, false); });
   }
+  /* לחיצה על שליחת ההסכם בווטסאפ מסמנת שנשלח, כדי שהתזכורת תיעלם */
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-agr-sent]"); if (!a || !openId || !canWrite) return;
+    var sid = openId; guard(async function () { await patch("clients", sid, { agrSentAt: new Date().toISOString() }); try { await logAct(sid, "agreement_sent", "whatsapp_business", { note: "ההסכם נשלח ללקוח בווטסאפ" }); } catch (x) {} });
+  });
   function agreementSection(c) {
     if (c.status !== "נסגרה עסקה" && !agrOf(c.id).length) return "";
     var list = agrOf(c.id), w = waNum(c.phone), rows = list.map(function (a) {
       var au0 = a.audit || {}, st = a.status === "signed" ? '<span class="chip good">נחתם ✓</span>' + (au0.phone_match === true ? '<span class="chip good">טלפון החותם תואם לכרטיס ✓</span>' : au0.phone_match === false ? '<span class="chip bad">⚠ הטלפון שהוקלד לא תואם לכרטיס (' + esc(au0.phone_entered || "") + ')</span>' : "") : a.status === "void" ? '<span class="chip">בוטל</span>' : '<span class="chip warn">ממתין לחתימה</span>';
       var link = agrLink(a), msg = "היי " + (String(c.name || "").split(" ")[0] || "") + " 🥂 מצורף ההסכם לחתימה דיגיטלית, לוקח דקה: " + link;
-      var acts = a.status === "sent" ? '<button class="btn ghost sm" data-agr="copy" data-aid="' + esc(a.id) + '">העתקת קישור</button>' + (w ? '<a class="btn sm" href="https://wa.me/' + w + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">שליחה בווטסאפ</a>' : "") + '<button class="btn ghost sm" data-agr="void" data-aid="' + esc(a.id) + '"' + dis() + '>ביטול ההסכם</button>' :
+      var acts = a.status === "sent" ? '<button class="btn ghost sm" data-agr="copy" data-aid="' + esc(a.id) + '">העתקת קישור</button>' + (w ? '<a class="btn sm" data-agr-sent="1" href="https://wa.me/' + w + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">שליחה בווטסאפ</a>' : "") + '<button class="btn ghost sm" data-agr="void" data-aid="' + esc(a.id) + '"' + dis() + '>ביטול ההסכם</button>' :
         a.status === "signed" ? '<button class="btn sm" data-agr="pdf" data-aid="' + esc(a.id) + '">הורדת PDF חתום</button>' + (w ? '<a class="btn ghost sm" href="https://wa.me/' + w + '?text=' + encodeURIComponent("היי " + (String(c.name || "").split(" ")[0] || "") + " 🥂 ההסכם נחתם, תודה! כאן העותק שלכם, אפשר להדפיס או לשמור כ-PDF: " + link) + '" target="_blank" rel="noopener">שליחת עותק ללקוח בווטסאפ</a>' : "") : "";
       return '<div style="padding:8px 0;border-bottom:1px solid var(--line,#2a2a2a)"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>הסכם ' + esc(a.version) + '</b> ' + st + '<span class="muted">' + esc(new Date(a.signed_at || a.created_at).toLocaleDateString("he-IL")) + (a.signer_name ? " · " + esc(a.signer_name) : "") + '</span></div><div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">' + acts + '</div></div>';
     }).join("");
