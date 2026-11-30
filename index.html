@@ -1417,6 +1417,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var h = (w && w.henna) || {}, t = benefitWhat(h);
     return t ? t + " · " + (h.benefitOn === "wedding" ? "על החתונה" : "על החינה") : "";
   }
+  /* ההטבה נשמרת בכרטיס החתונה וחלה רק על הכרטיס שנבחר ("ההטבה על"). סכומי ההצעות נשמרים לפני הנחה, והחוב מחושב אחרי הנחה */
+  function benefitOf(c, hx) {
+    if (!c) return null;
+    var par = parentOf(c), h = hx || ((par || c).henna);
+    if (!h || !h.on || !h.benefit) return null;
+    return (h.benefitOn === "wedding" ? !par : !!par) ? h : null;
+  }
+  function discountOf(c, hx) { var h = benefitOf(c, hx); return h && h.benefit === "discount" ? Math.max(0, Number(h.discount) || 0) : 0; }
+  function netOf(c, gross, hx) { return Math.max(0, (Number(gross) || 0) - discountOf(c, hx)); }
   function pairTabs(c) {
     var p = pairOf(c); if (!p || !p.w || !p.h) return "";
     var tab = function (x, label, icon) {
@@ -1538,19 +1547,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function lastOffer(c) { var o = (c.offers || []).slice().sort(function (a, b) { return (a.date || "").localeCompare(b.date || ""); }); return o[o.length - 1]; }
   function lastLog(c) { var l = (c.log || []).slice().sort(function (a, b) { return (a.at || "").localeCompare(b.at || ""); }); return l[l.length - 1]; }
   /* debt basis: ALWAYS the amount of the most recent quote offered (sent) to the client */
-  function lastOffered(c) {
+  function lastOffered(c, hx) {
     var cand = [];
     (Array.isArray(c.quotes) ? c.quotes : []).forEach(function (k) { if (k.sentAt && Number(k.total)) cand.push({ t: k.sentAt, a: Number(k.total), p: 1 }); });
     if (c.quote && c.quote.sentAt && Number(c.quote.total) && !cand.length) cand.push({ t: c.quote.sentAt, a: Number(c.quote.total), p: 1 });
     (c.offers || []).forEach(function (o) { if (Number(o.amount) && o.status !== "נדחתה") cand.push({ t: (o.date || "") + "T00:00:00", a: Number(o.amount), p: 0 }); });
     cand.sort(function (x, y) { return x.t === y.t ? x.p - y.p : x.t < y.t ? -1 : 1; });
-    return cand.length ? cand[cand.length - 1].a : 0;
+    return cand.length ? netOf(c, cand[cand.length - 1].a, hx) : 0;
   }
   function dealValue(c) {
     var lo = lastOffered(c); if (lo) return lo;
     if (Number(c.value)) return Number(c.value);
     var acc = (c.offers || []).filter(function (o) { return o.status === "התקבלה"; });
-    return acc.length ? Number(acc[acc.length - 1].amount) || 0 : 0;
+    return acc.length ? netOf(c, acc[acc.length - 1].amount) : 0;
   }
   /* חתונה + חינה (30.11.2026): שני כרטיסים של אותו לקוח הם ליד אחד ועסקה אחת; הכסף והתאריכים נשארים לפי כל כרטיס */
   function parentOf(c) { return c && c.parentId ? byId(state.clients, c.parentId) : null; }
@@ -2074,7 +2083,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function requestClose(id, extra) {
     var c = byId(state.clients, id); if (!c || !canWrite) return;
     closing = { id: id, extra: extra || {} };
-    var lo = lastOffer(c), v = lastOffered(c) || Number(extra && extra.value) || (c.quote && c.quote.kind === "custom" && Number(c.quote.total)) || dealValue(c) || (lo ? Number(lo.amount) || 0 : 0);
+    var lo = lastOffer(c), v = lastOffered(c) || netOf(c, extra && extra.value) || (c.quote && c.quote.kind === "custom" && netOf(c, c.quote.total)) || dealValue(c) || (lo ? netOf(c, lo.amount) : 0);
     $("closebox").innerHTML = '<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cl-t"><h2 id="cl-t">סגירת עסקה: ' + esc(c.name) + '</h2><div class="dlg-body">' +
       field("שווי העסקה (₪)", "cl-value", '<input id="cl-value" type="number" min="0" inputmode="numeric" value="' + esc(v || "") + '">') +
       '<div class="fl">האם שולמה מקדמה או תשלום מלא?</div><div class="opts">' +
@@ -3681,7 +3690,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var t = e.target, card = t.closest(".card");
     if (t.dataset.act === "stage" && card) setStatus2(card.dataset.id, t.value);
     if (t.dataset.act === "sheet-stage" && openId) setStatus2(openId, t.value);
-    if (t.dataset.henna && openId) { var hc = byId(state.clients, openId); if (hc) { var hh = Object.assign({}, hc.henna || {}), hk = t.dataset.henna; hh[hk] = t.type === "checkbox" ? t.checked : (hk === "guests" || hk === "discount" ? (Number(t.value) || 0) : t.value); guard(async function () { await patch("clients", openId, { henna: hh }); if (hk === "on" || hk === "benefit" || hk === "benefitOn") renderSheet(true); }); } }
+    if (t.dataset.henna && openId) { var hc = byId(state.clients, openId); if (hc) { var hh = Object.assign({}, hc.henna || {}), hk = t.dataset.henna; hh[hk] = t.type === "checkbox" ? t.checked : (hk === "guests" || hk === "discount" ? (Number(t.value) || 0) : t.value); guard(async function () { await patch("clients", openId, { henna: hh });
+      if (hk === "on" || hk === "benefit" || hk === "benefitOn" || hk === "discount") { var pair = [byId(state.clients, openId), childOf(hc)]; for (var i = 0; i < pair.length; i++) { var x = pair[i], nv = x ? lastOffered(x, hh) : 0; if (nv || (x && lastOffered(x, hc.henna || {}))) await patch("clients", x.id, { value: nv }); } }
+      if (hk === "on" || hk === "benefit" || hk === "benefitOn" || hk === "discount") renderSheet(true); }); } }
     if (t.dataset.cq && openId) { var cc = byId(state.clients, openId); if (cc) { var ca = Object.assign({}, cc.callAnswers || {}); ca[t.dataset.cq] = t.value; guard(function () { return patch("clients", openId, { callAnswers: ca }); }); } }
     if (t.dataset.field && openId) {
       var d = {}; d[t.dataset.field] = NUMERIC[t.dataset.field] ? (Number(t.value) || 0) : t.value;
@@ -3691,7 +3702,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var oid = t.closest(".offer").dataset.oid, c = byId(state.clients, openId); if (!c) return;
       var offers = (c.offers || []).map(function (o) { return o.id === oid ? Object.assign({}, o, { status: t.value }) : o; });
       var d2 = { offers: offers };
-      if (t.value === "התקבלה") { var o = offers.find(function (x) { return x.id === oid; }); if (o && Number(o.amount)) d2.value = Number(o.amount); if (!isWon(c)) { requestClose(openId, d2); return; } }
+      if (t.value === "התקבלה") { var o = offers.find(function (x) { return x.id === oid; }); if (!isWon(c)) { if (o && Number(o.amount)) d2.value = Number(o.amount); requestClose(openId, d2); return; } if (o && Number(o.amount)) d2.value = netOf(c, o.amount); }
       guard(async function () { await patch("clients", openId, d2); renderSheet(true); });
     }
     if (t.dataset.quotetext != null && openId) {
@@ -4369,7 +4380,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       '<div class="p-ttl" style="font-size:23px;margin:' + U(34) + ' 0 ' + U(16) + '">המעטפת כלולה במחיר</div>' +
       '<div style="display:flex;flex-direction:column;gap:' + U(15) + '">' + env.map(function (r) { return '<div style="display:flex;flex-direction:row">' + r.map(function (e) { return '<div class="p-bul" style="flex:1 1 0;font-size:17.5px;font-weight:400;color:#e6dfcd">' + DIA + (e.charAt(0) === "★" ? '<span style="color:#e9cf8c;font-weight:700">' + e.slice(1) + "</span>" : "<span>" + e + "</span>") + "</div>"; }).join("") + "</div>"; }).join("") + "</div>" +
       '<div style="margin-top:' + U(5) + ';border:1px solid #c9a45c;background:linear-gradient(135deg,rgba(225,191,120,.13),rgba(225,191,120,.04));height:' + U(174) + ';display:flex;flex-direction:row;align-items:center;padding:0 0">' +
-      '<div style="flex:0 0 52%;padding:0 30px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-left:1px solid rgba(201,164,92,.35);height:' + U(124) + '"><div style="display:flex;align-items:baseline;gap:14px;direction:rtl"><span class="p-sh" style="font-size:' + U(74) + '">' + SHEK(q.perGuest) + '</span><span style="font-size:21px;color:#f4ecd8;font-weight:400">לאורח</span></div><div style="font-size:17.5px;color:#d6cebf;margin-top:' + U(10) + '">סה״כ ' + SHEK(q.total) + " ל-" + L(g) + " אורחים</div></div>" +
+      '<div style="flex:0 0 52%;padding:0 30px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-left:1px solid rgba(201,164,92,.35);height:' + U(124) + '"><div style="display:flex;align-items:baseline;gap:14px;direction:rtl"><span class="p-sh" style="font-size:' + U(q.benefit ? 54 : 74) + '">' + SHEK(q.perGuest) + '</span><span style="font-size:21px;color:#f4ecd8;font-weight:400">לאורח</span></div><div style="font-size:17.5px;color:#d6cebf;margin-top:' + U(10) + '">סה״כ ' + SHEK(q.total) + " ל-" + L(g) + " אורחים</div>" + (q.benefit ? '<div style="font-size:16.5px;color:#e9cf8c;font-weight:700;margin-top:' + U(6) + ';text-align:center;line-height:1.35;direction:rtl">הטבה: ' + esc(q.benefit) + (q.discount ? "<br>לתשלום אחרי ההנחה: " + SHEK(Math.max(0, q.total - q.discount)) : "") + "</div>" : "") + "</div>" +
       '<div style="flex:1 1 0;padding:0 28px 0 26px"><div style="font-size:22px;font-weight:700;color:#e1bf78;margin-bottom:' + U(10) + '">אחריות שקט נפשי</div><div style="font-size:18.5px;line-height:1.72;color:#f1ead8;font-weight:300">הכמות מחושבת עם רזרבה, כדי שלא ייגמר לכם. זה המחיר המקסימלי: בקבוק סגור שלא נפתח מוחזר לכם בזיכוי.</div></div></div>'),
       eyebrow("החבילה שלכם", "YOUR PACKAGE"));
 
@@ -4548,17 +4559,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         : "תודה שפניתם אלינו! הכנתי עבורכם הצעת מחיר אישית" + (date ? " לאירוע ב-" + date : "") + " ל-" + cq.g + " אורחים, לפי האיפיון שעשינו.",
       "החבילה שנבנתה עבורכם: " + cq.en + ", " + cq.liters + " ליטר אלכוהול ועוד ערבובים, עם רזרבה.",
       "מחיר סופי: " + shekel(cq.total) + " (" + cq.perGuest + " ₪ לאורח). אחרי השריון אין עליית מחיר, ובקבוק סגור שלא נפתח מזוכה.",
-      "אפשר להחליף חבילה עד שבוע לפני האירוע.",
-      "קובץ ההצעה מצורף. יש שאלה? פשוט משיבים לנו כאן.", "שי, ש.מ.ש משקאות"].join("\n");
+      "אפשר להחליף חבילה עד שבוע לפני האירוע."].concat(benefitOf(c) ? ["הטבה עבורכם: " + benefitWhat(benefitOf(c)) + "." + (discountOf(c) ? " לתשלום אחרי ההנחה: " + shekel(netOf(c, cq.total)) + "." : "")] : [], [
+      "קובץ ההצעה מצורף. יש שאלה? פשוט משיבים לנו כאן.", "שי, ש.מ.ש משקאות"]).join("\n");
   }
   function safeFile(name) { return String(name || "לקוח").replace(/[\\\/:*?"<>|\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60); }
   function packQuote(c, cq) {
     var qk = kindFor(c), hist = quotesOf(c), nr = hist.filter(function (k) { return k.qk === qk; }).length + 1;
+    var ben = benefitOf(c);
     var suffix = qk === "max" ? (nr > 1 ? "_" + nr : "") : qk === "rev" ? "_מעודכנת" + (nr > 1 ? "_" + nr : "") : "_סופית" + (nr > 1 ? "_" + nr : "");
     return { kind: "custom", v: 2, id: newId(), qk: qk, no: hist.length + 1, phase: qk === "final" ? "exact" : "max", at: new Date().toISOString(), pkg: cq.tier, en: cq.en, he: cq.he, guests: cq.g, date: c.eventDate || "",
       liters: cq.liters, cost: cq.cost, profit: cq.profit, total: cq.total, est: cq.total, perGuest: cq.perGuest,
       lines: cq.lines.filter(function (l) { return l.qty > 0; }).map(function (l) { return { n: l.name, q: l.qty, c: l.cost, k: l.cat, cr: l.credit }; }),
-      alts: cq.alts, note: (cq.b.qnote || "").trim(), file: safeFile(c.name) + "_(" + cq.en + ")" + suffix + ".pdf", text: quoteText(c, cq), basis: { guests: cq.g, date: c.eventDate || "" } };
+      alts: cq.alts, note: (cq.b.qnote || "").trim(), benefit: benefitWhat(ben), discount: discountOf(c), file: safeFile(c.name) + "_(" + cq.en + ")" + suffix + ".pdf", text: quoteText(c, cq), basis: { guests: cq.g, date: c.eventDate || "" } };
   }
 
   async function makePdf(c, q) {
@@ -4702,7 +4714,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (ent && ent.sentAt) return; if (!ent && c.quote.sentAt) return;
     var nowIso = new Date().toISOString(), isLatest = !ent || ent.id === c.quote.id || ent.id === "legacy";
     var q = isLatest ? Object.assign({}, c.quote, { sentAt: nowIso }) : Object.assign({}, c.quote, ent, { kind: "custom", sentAt: nowIso });
-    var d = { value: Number(q.total) || Number(c.value) || 0, quote: isLatest ? q : c.quote, quotes: hist.filter(function (k) { return k.id !== "legacy"; }).map(function (k) { return ent && k.id === ent.id ? Object.assign({}, k, { sentAt: nowIso }) : k; }),
+    var d = { value: Number(q.total) ? netOf(c, q.total) : Number(c.value) || 0, quote: isLatest ? q : c.quote, quotes: hist.filter(function (k) { return k.id !== "legacy"; }).map(function (k) { return ent && k.id === ent.id ? Object.assign({}, k, { sentAt: nowIso }) : k; }),
       offers: (c.offers || []).concat([{ id: newId(), pkg: q.pkg, amount: q.total || q.est || 0, date: todayStr(), status: "נשלחה", note: q.qk === "final" ? "הצעה סופית לפי אישורי הגעה" : q.qk === "rev" ? "הצעה מעודכנת" : "הצעה מותאמת + PDF" }]),
       log: (c.log || []).concat([{ id: newId(), at: new Date().toISOString(), type: "ווטסאפ", text: "נשלחה הצעת " + (q.en || q.pkg) + (q.total ? " ב-" + shekel(q.total) : "") }]) };
     if (c.status !== "נסגרה עסקה" && c.status !== "לא מעוניין") { d.status = "הצעה נשלחה"; d.followUp = addWorkDays(todayStr(), QUOTE_WAIT_DAYS); }
@@ -4756,14 +4768,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         (l.added ? '<button class="btn ghost sm" data-act="add-del" data-n="' + esc(l.key) + '"' + d + '>מחיקה</button>' : '<button class="btn ghost sm" data-act="sw-open" data-n="' + esc(l.key) + '"' + d + '>החלפה</button>' + (l.swapped ? ' <button class="btn ghost sm" data-act="sw-undo" data-n="' + esc(l.key) + '"' + d + '>החזרה</button>' : "")) + '</td></tr>';
     }).join("");
     var margin = cq.total ? Math.round((cq.total - cq.cost) / cq.total * 100) : 0;
-    var stale = q && (q.total !== cq.total || q.pkg !== cq.tier);
+    var benStale = !!q && ((q.benefit || "") !== benefitWhat(benefitOf(c)) || (q.discount || 0) !== discountOf(c));
+    var stale = q && (q.total !== cq.total || q.pkg !== cq.tier || benStale);
     h += '<div class="muted" style="font-size:13px;margin-bottom:8px">חבילה לפי האפיון: <b>' + esc(cq.en) + '</b> (' + (b.pkg ? "נבחרה בתיבת החבילה למעלה" : b.budget && b.budget !== "na" ? "נגזרה מהתקציב המשוער" : "ברירת מחדל Supreme") + '). מוצרים לפי הדירוג, ההסרות והאפיון.</div>' +
       '<div style="overflow-x:auto"><table class="qtab"><thead><tr><th>מוצר</th><th>כמות</th><th>עלות ליחידה</th><th>עלות</th><th></th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
       '<div style="margin:4px 0 8px"><button class="btn ghost sm" data-act="add-open"' + d + '>+ הוספת מוצר (גם שאינו ברשימה)</button> <span class="muted" style="font-size:12.5px">להסרה: כמות 0. להחלפה: כפתור "החלפה" בשורה (שם, מחיר קנייה וגודל, והשאר מחושב לבד)</span></div>' + swapFormHtml(c) +
       '<dl class="kv"><dt>אלכוהול</dt><dd class="num">' + cq.liters + ' ליטר (ליטר על כל ' + Math.round(cq.g / cq.liters * 10) / 10 + ' אורחים)</dd>' +
       '<dt>עלות מוצרים</dt><dd class="num">' + shekel(cq.cost) + '</dd>' +
       '<dt>הרווח שלך בחבילה</dt><dd><input type="number" step="1" min="0" style="width:100px" data-profit value="' + cq.profit + '"' + d + '> <span class="muted" style="font-size:12.5px">קבוע לכל חבילה, בלי קשר למוצרים. המחיר = עלות + רווח</span></dd>' +
-      '<dt>מחיר ללקוח</dt><dd class="num"><b style="font-size:18px">' + shekel(cq.total) + '</b> · ' + cq.perGuest + ' ₪ לאורח · רווח גולמי ' + margin + '%</dd></dl>' +
+      '<dt>מחיר ללקוח</dt><dd class="num"><b style="font-size:18px">' + shekel(cq.total) + '</b> · ' + cq.perGuest + ' ₪ לאורח · רווח גולמי ' + margin + '%</dd>' + (benefitOf(c) ? '<dt>הטבה</dt><dd>' + esc(benefitWhat(benefitOf(c))) + (discountOf(c) ? ' · <b>לתשלום ' + shekel(netOf(c, cq.total)) + '</b>' : "") + '</dd>' : "") + '</dl>' +
       field("בקשות מיוחדות שיופיעו בהצעה (אופציונלי)", "b-qnote", '<textarea id="b-qnote" data-bar="qnote" rows="2" placeholder="למשל: בלי ג\'ין, תוספת אפרול לקוקטייל"' + d + '>' + esc(b.qnote || "") + '</textarea>') +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0"><button class="btn" data-act="quote-start"' + (busy || !canWrite ? " disabled" : "") + '>' + (busy ? "מפיק PDF…" : "הפק " + QK[kindFor(c)].label + " ו-PDF") + '</button>' +
       (Object.keys(b.qover).length ? '<button class="btn ghost sm" data-act="quote-reset"' + d + '>אפס שינויים ידניים</button>' : "") +
@@ -4771,7 +4784,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       '<span class="muted" style="font-size:13px">הקובץ ' + esc(safeFile(c.name)) + '_(' + esc(cq.en) + ').pdf ' + (dirName ? "יישמר בתיקייה <b>" + esc(folderPath("quote")) + "</b>" : '<b style="color:var(--bad)">יירד לתיקיית ההורדות כי עוד לא נבחרה תיקייה.</b> לחצו "בחירת תיקייה לשמירה" ובחרו תיקייה ראשית, ובתוכה ייווצרו חבילות קלוד, הסכמי לקוחות ואישורי הגעה לקוחות (Chrome או Edge)') + ', והכרטיס מתעדכן אוטומטית</span></div>';
     if (!q) return h + '</section>';
     var w = waNum(c.phone), link = w ? "https://wa.me/" + w + "?text=" + encodeURIComponent(q.text || "") : "";
-    return h + (stale ? '<div class="av-banner warn">ההצעה האחרונה שהופקה: ' + shekel(q.total) + ' (' + esc(q.en) + '). לפי הנתונים הנוכחיים החישוב הוא ' + shekel(cq.total) + '. להפיק מחדש כדי לעדכן.</div>' : '<div class="av-banner">הכרטיס מסונכרן להצעה האחרונה: <b>' + esc(q.en) + '</b> · ' + shekel(q.total) + ' · קובץ: ' + esc(q.file) + '</div>') +
+    return h + (benStale ? '<div class="av-banner bad">ההטבה השתנתה מאז שהקובץ הופק. להפיק מחדש ולשלוח ללקוח.</div>' : "") + (stale ? '<div class="av-banner warn">ההצעה האחרונה שהופקה: ' + shekel(q.total) + ' (' + esc(q.en) + '). לפי הנתונים הנוכחיים החישוב הוא ' + shekel(cq.total) + '. להפיק מחדש כדי לעדכן.</div>' : '<div class="av-banner">הכרטיס מסונכרן להצעה האחרונה: <b>' + esc(q.en) + '</b> · ' + shekel(q.total) + ' · קובץ: ' + esc(q.file) + '</div>') +
       '<div class="field" style="margin-top:10px"><label for="q-text">ההודעה ללקוח (אפשר לערוך)</label><textarea id="q-text" data-quotetext rows="9"' + d + '>' + esc(q.text || "") + '</textarea></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><button class="btn ghost sm" data-act="quote-copy">העתקה</button>' +
       (link ? '<a class="btn sm" href="' + link + '" target="_blank" rel="noopener">פתיחה בווטסאפ</a>' : '<span class="muted" style="font-size:13px">אין טלפון בכרטיס</span>') +
@@ -4926,10 +4939,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       parties: [{ k: "הספק", v: "ש.מ.ש משקאות, גן יבנה · טלפון 054-5435939 · smsdrinkss@gmail.com" }, { k: "הלקוח", v: (c.name || "") + (c.phone ? " · " + c.phone : "") + (c.email ? " · " + c.email : "") }],
       summary: [
         { k: "מועד האירוע", v: ev }, { k: "אולם / מקום", v: c.venue || "יתואם" }, { k: "מספר מוזמנים", v: guests ? String(guests) : "לפי הצעת המחיר" },
-        { k: "חבילה", v: pkg }, { k: "מחיר לפי הצעה אחרונה", v: total ? shekel(total) : "לפי הצעת המחיר שנשלחה" }, { k: "מקדמה לשריון התאריך", v: shekel(dep) },
+        { k: "חבילה", v: pkg }, { k: "מחיר לפי הצעה אחרונה", v: total ? shekel(total) : "לפי הצעת המחיר שנשלחה" }, { k: "מקדמה לשריון התאריך", v: shekel(dep) }].concat(benefitOf(c) ? [{ k: "הטבה", v: benefitWhat(benefitOf(c)) + (discountOf(c) ? " (המחיר כולל את ההנחה)" : "") }] : [], [
         { k: "יתרה לתשלום", v: total ? shekel(Math.max(0, total - dep)) + " עד " + agrPayTxt() + " לפני האירוע" : "עד " + agrPayTxt() + " לפני האירוע" },
         { k: "אופן סגירת העסקה", v: remote ? "מרחוק (טלפון / הודעות / אינטרנט)" : "פנים מול פנים" }
-      ], sections: []
+      ]), sections: []
     }, S = s.sections;
     S.push({ h: "מהות ההסכם", p: ["הספק יספק ללקוח חבילת משקאות לאירוע, כמפורט בהצעת המחיר העדכנית שנשלחה ללקוח ובהסכם זה. ההסכם מתייחס לכל התהליך, מהשריון ועד הזיכוי."] });
     S.push({ h: "מהלך התהליך", ul: [
