@@ -1749,7 +1749,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function stChips(c) {
     var st = stageOf(c);
     if (isWonSt(st)) return payChip(c) + rfChip(c) + dayChipHtml(c.eventDate, c.id, true);
-    if (st === "אבדו") return c.lossReason ? '<span class="chip" title="' + esc(c.lossNote || "") + '">סיבה: ' + esc(c.lossReason) + '</span>' : "";
+    if (st === "אבדו") return c.lossReason ? '<span class="chip">סיבה: ' + esc(c.lossReason) + '</span>' + (c.lossNote ? '<span style="flex-basis:100%;white-space:pre-wrap">📝 ' + esc(c.lossNote) + '</span>' : "") : "";
     return (c.quote && !c.quote.sentAt ? '<span class="chip acc">הצעה מוכנה לשליחה</span>' : "") + dayChipHtml(c.eventDate, c.id, false);
   }
   function fillTpl(txt, c) {
@@ -2095,17 +2095,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   /* לקוח אבוד = כל האירועים שלו "לא מעוניין"; נספר פעם אחת, לפי חודש הכניסה */
   function lossStats(r) {
-    var m = {}, n = 0;
+    var m = {}, n = 0, notes = [];
     famRoots().forEach(function (c) {
       var fam = famOf(c); if (!inRange(ymOf(c.createdAt), r) || famStage(fam) !== "אבדו") return;
       var x = fam.filter(function (y) { return y.lossReason; })[0], k = x ? x.lossReason : "לא נרשמה סיבה";
       m[k] = (m[k] || 0) + 1; n++;
+      fam.forEach(function (y) { if (y.lossNote) notes.push([evName(y), y.lossReason || "", y.lossNote]); });
     });
-    return { n: n, rows: Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).map(function (k) { return [k, m[k]]; }) };
+    return { n: n, notes: notes, rows: Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).map(function (k) { return [k, m[k]]; }) };
   }
   function lossHtml(r) {
     var L = lossStats(r); if (!L.n) return "";
-    return '<div class="chart" style="margin-top:12px"><h3>למה לקוחות לא סגרו (' + L.n + ')</h3>' + L.rows.map(function (x) { var pct = Math.round(x[1] / L.n * 100); return '<div class="crow"><div class="ct"><span><b>' + esc(x[0]) + '</b></span><span class="num"><b>' + x[1] + '</b> (' + pct + '%)</span></div><div class="track" role="img" aria-label="' + esc(x[0]) + ' ' + pct + ' אחוז"><i style="width:' + pct + '%"></i></div></div>'; }).join("") + '</div>';
+    return '<div class="chart" style="margin-top:12px"><h3>למה לקוחות לא סגרו (' + L.n + ')</h3>' + L.rows.map(function (x) { var pct = Math.round(x[1] / L.n * 100); return '<div class="crow"><div class="ct"><span><b>' + esc(x[0]) + '</b></span><span class="num"><b>' + x[1] + '</b> (' + pct + '%)</span></div><div class="track" role="img" aria-label="' + esc(x[0]) + ' ' + pct + ' אחוז"><i style="width:' + pct + '%"></i></div></div>'; }).join("") + L.notes.map(function (t) { return '<div class="sub" style="margin-top:8px"><b>' + esc(t[0]) + '</b> (' + esc(t[1]) + '): ' + esc(t[2]) + '</div>'; }).join("") + '</div>';
+  }
+
+  function lossBanner(c) {
+    if (stageOf(c) !== "אבדו") return "";
+    return '<div class="av-banner warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span style="white-space:pre-wrap">לא נסגר · <b>סיבה: ' + esc(c.lossReason || "לא נרשמה") + '</b>' + (c.lossNote ? '\n📝 ' + esc(c.lossNote) : "") + '</span><button type="button" class="btn ghost sm" data-act="ls-edit"' + dis() + '>עריכה</button></div>';
   }
 
   /* ---- closing dialog ---- */
@@ -2606,7 +2612,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       '<div class="tools"><select data-act="sheet-stage" aria-label="סטטוס"' + dis() + '>' + stOpts + '</select>' +
       (wa ? '<a class="btn ghost sm" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">ווטסאפ</a>' : "") +
       '<button class="btn sm" id="close-sheet" data-act="close">סגירה</button></div></div>' +
-      '<div class="sheet-body">' + pairTabs(c) + nextStepHtml(c) + sheetBanner(c) +
+      '<div class="sheet-body">' + pairTabs(c) + lossBanner(c) + nextStepHtml(c) + sheetBanner(c) +
       (function () {
         /* the card is split into short groups that open with one click; the most relevant ones start open */
         var won = isWon(c), sb = sbSection(c);
@@ -3889,6 +3895,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     else if (act === "cl-ok") confirmClose();
     else if (act === "cl-cancel") closeDlg(true);
     else if (act === "ls-ok") confirmLoss();
+    else if (act === "ls-edit" && openId) requestLoss(openId);
     else if (act === "rf-status") { var rid = cid || openId; if (rid) { var st2 = b.dataset.st, part = { status: st2 }; if (st2 === "done") part.doneAt = new Date().toISOString(); patchRefund(rid, part); } }
     else if (act === "rf-sent") { var rid2 = cid || openId; if (rid2) { patchRefund(rid2, { requestedAt: new Date().toISOString() }); toast("סומן שנשלחה בקשת פירוט"); } }
     else if (act === "dg-copy") {
