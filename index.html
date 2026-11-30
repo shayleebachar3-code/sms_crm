@@ -1561,8 +1561,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function famCount(list) { var m = {}; list.forEach(function (c) { m[famKey(c)] = 1; }); return Object.keys(m).length; }
   function kindOf(c) { return parentOf(c) ? "חינה" : childOf(c) ? c.eventType || "חתונה" : ""; }
   function evName(c) { var k = kindOf(c); return c.name + (k ? " (" + k + ")" : ""); }
-  /* שי, 30.11.2026: מאחדים לכרטיס אחד רק כששני האירועים סומנו "נסגרה עסקה", כל אחד בנפרד. עד אז כל אחד הוא הצעת מחיר נפרדת */
-  function foldedHenna(c) { var p = parentOf(c); return !!p && isWon(p) && isWon(c); }
+  /* שי, 30.11.2026: לקוח אחד = ליד אחד בכל מקום. בלוח זה כרטיס אחד עם שורה נפרדת לכל אירוע; הכסף לא מתאחד: חוב רק לאירוע שסומן "נסגרה עסקה" */
+  function famOf(c) { var r = parentOf(c) || c; return [r].concat(state.clients.filter(function (x) { return x.parentId === r.id; })); }
+  var FAM_ORDER = ["סגרו", "הושלם", "מתלבטים", "בתהליך", "ליד חדש", "אבדו"];
+  function famStage(list) { var st = list.map(stageOf); return FAM_ORDER.filter(function (k) { return st.indexOf(k) >= 0; })[0] || st[0]; }
+  function famRoots() { return state.clients.filter(isLead); }
   function moneyLine(label, c) { var p = payOf(c); return label + ": " + (p.value ? shekel(p.value) + (p.bal ? " · יתרה " + shekel(p.bal) : " · שולם") : "חסר שווי עסקה"); }
 
   function allEvents() {
@@ -2325,9 +2328,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function todayData() {
     var today = todayStr(), s = [];
     var newL = state.clients.filter(function (c) { return stageOf(c) === "ליד חדש"; }).sort(function (a, b) { return (a.createdAt || "").localeCompare(b.createdAt || ""); });
+    var seenN = {}; newL = newL.filter(function (c) { var k = famKey(c); if (seenN[k]) return false; seenN[k] = 1; return true; });
     var rN = newL.map(function (c) {
       var age = c.createdAt ? daysAgo(c.createdAt) : 0;
-      return arow({ cid: c.id, title: c.name, sub: esc((c.eventType || "") + (c.eventDate ? " · " + fmtDate(c.eventDate) : "") + (c.guests ? " · " + c.guests + " מוזמנים" : "")) + (c.notes ? '<br>' + esc(c.notes) : ""),
+      var ev = famOf(c).map(function (x) { return (x.eventType || "") + (x.eventDate ? " · " + fmtDate(x.eventDate) : "") + (x.guests ? " · " + x.guests + " מוזמנים" : ""); }).join(" | ");
+      return arow({ cid: c.id, title: c.name, sub: esc(ev) + (c.notes ? '<br>' + esc(c.notes) : ""),
         chips: [[c.createdAt ? "הגיע " + ago(c.createdAt) + " · " + fmtDT(c.createdAt) : "חדש", age >= 1 ? "bad" : "warn"], [c.source || DIRECT, "acc"]].concat(dayPair(c.eventDate, c.id, false)),
         acts: '<button class="btn sm" data-act="start">התחלת טיפול</button>' + waBtn(c) + '<button class="btn ghost sm" data-act="open-id">פתיחת כרטיס</button>' });
     });
@@ -2433,6 +2438,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
 
   /* ---- board ---- */
+  function famCard(list) {
+    var r = list[0], wa = waNum(r.phone);
+    var blocks = list.map(function (c, i) {
+      var o = lastOffer(c), v = dealValue(c), kind = i ? "חינה" : (c.eventType || "חתונה");
+      var money = isWon(c) ? moneyLine("עסקה סגורה", c) : stageOf(c) === "אבדו" ? "לא מעוניין (לא נספר)" : v ? "הצעה בלבד, לא חוב: " + shekel(v) : o && o.amount ? "הצעה בלבד, לא חוב: " + shekel(o.amount) : "עוד לא נשלחה הצעה";
+      return '<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><div class="meta"><b>' + (kind === "חינה" ? "🌿 " : "💍 ") + esc(kind) + '</b><span class="num">' + fmtDate(c.eventDate) + '</span>' + (c.guests ? '<span class="num">' + nf.format(c.guests) + ' מוזמנים</span>' : "") + '</div>' +
+        '<div class="meta"><span class="num">' + esc(money) + '</span>' + stChips(c) + '</div>' +
+        '<div class="actions"><select data-act="stage" data-id="' + esc(c.id) + '" aria-label="סטטוס ' + esc(kind) + '"' + dis() + '>' + clientStatusOpts(c) + '</select><button class="btn ghost sm" data-act="pair-go" data-id="' + esc(c.id) + '">פתיחת כרטיס ' + esc(kind) + '</button></div></div>';
+    }).join("");
+    return '<article class="card" data-id="' + esc(r.id) + '"><div class="name"><button data-act="open">' + esc(r.name) + '</button>' + (r.example ? '<span class="chip ex">דוגמה</span>' : "") + '<span class="chip acc">' + list.length + ' אירועים · ליד אחד</span></div>' +
+      '<div class="meta"><span class="chip acc">' + esc(r.source || DIRECT) + '</span>' + (r.createdAt ? '<span class="chip">נכנס ' + esc(fmtDT(r.createdAt)) + '</span>' : "") + '</div>' +
+      (r.phone ? '<div class="meta"><span class="ltr num">' + esc(r.phone) + '</span>' + (wa ? '<a class="btn ghost sm" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">ווטסאפ</a>' : "") + '</div>' : '<div class="meta"><span class="chip bad">אין טלפון</span></div>') + blocks + '</article>';
+  }
   function clientCard(c) {
     var st = stageOf(c), wa = waNum(c.phone), today = todayStr();
     var opts = clientStatusOpts(c);
@@ -2448,10 +2466,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var logLine = l ? esc(l.type || "") + ", " + ago(l.at) + (l.text ? ': <span class="muted">' + esc(l.text.length > 60 ? l.text.slice(0, 60) + "…" : l.text) + '</span>' : "") : '<span class="muted">אין תיעוד שיחות</span>';
     var calChip = ""; var cs = calStatusFor("clients", c); if (cs === "synced") calChip = '<span class="chip good">ביומן</span>'; else if (cs === "pending") calChip = '<span class="chip warn">לא ביומן עדיין</span>';
     return '<article class="card" data-id="' + esc(c.id) + '">' +
-      '<div class="name"><button data-act="open">' + esc(c.name) + '</button>' + (c.example ? '<span class="chip ex">דוגמה</span>' : "") + (kindOf(c) ? '<span class="chip acc">' + esc(childOf(c) && foldedHenna(childOf(c)) ? kindOf(c) + " + חינה" : kindOf(c)) + '</span>' : "") + '</div>' +
+      '<div class="name"><button data-act="open">' + esc(c.name) + '</button>' + (c.example ? '<span class="chip ex">דוגמה</span>' : "") + (kindOf(c) ? '<span class="chip acc">' + esc(kindOf(c)) + '</span>' : "") + '</div>' +
       '<div class="meta"><span>' + esc(c.eventType || "") + '</span><span class="num">' + fmtDate(c.eventDate) + '</span>' + (c.guests ? '<span class="num">' + nf.format(c.guests) + ' מוזמנים</span>' : "") + '</div>' +
-      (childOf(c) && foldedHenna(childOf(c)) ? '<div class="meta"><span>חינה</span><span class="num">' + fmtDate(childOf(c).eventDate) + '</span>' + (childOf(c).guests ? '<span class="num">' + nf.format(childOf(c).guests) + ' מוזמנים</span>' : "") + '<button class="btn ghost sm" data-act="pair-go" data-id="' + esc(childOf(c).id) + '">פתיחת כרטיס החינה</button></div>' +
-        '<div class="meta"><span>' + esc(moneyLine(kindOf(c), c)) + '</span></div><div class="meta"><span>' + esc(moneyLine("חינה", childOf(c))) + '</span>' + stChips(childOf(c)) + '</div>' : "") +
       (st === "ליד חדש" ? (c.notes ? '<div class="meta">' + esc(c.notes) + '</div>' : "") : '<div class="line"><b>הצעה</b><span>' + offerLine + '</span><b>קשר אחרון</b><span>' + logLine + '</span>' + (v && isWonSt(st) ? '<b>סגר ב</b><span class="num"><b style="color:var(--good)">' + shekel(v) + '</b></span>' : "") + '</div>') +
       '<div class="meta"><span class="chip acc">' + esc(c.source || DIRECT) + '</span>' + (c.createdAt ? '<span class="chip' + (st === "ליד חדש" ? " warn" : "") + '">' + (st === "ליד חדש" ? "הגיע " + ago(c.createdAt) + " · " : "נכנס ") + esc(fmtDT(c.createdAt)) + '</span>' : "") + fuChip + calChip + stChips(c) + '</div>' +
       (c.phone || c.email ? '<div class="meta">' + (c.phone ? '<span class="ltr num">' + esc(c.phone) + '</span>' : "") + (c.email ? '<span class="ltr">' + esc(c.email) + '</span>' : "") + '</div>' : '<div class="meta"><span class="chip bad">אין פרטי קשר</span></div>') +
@@ -2472,14 +2488,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function renderBoard() {
     var q = ($("cl-search").value || "").trim().toLowerCase(), info = $("cl-search-info"), found = 0;
     $("board").innerHTML = GROUPS.map(function (g) {
-      var rows = state.clients.filter(function (c) { if (stageOf(c) !== g.k || foldedHenna(c)) return false; var k = childOf(c); return !q || clientMatch(c, q) || !!(k && foldedHenna(k) && clientMatch(k, q)); }), archived = 0;
+      var rows = famRoots().filter(function (c) { var m = famOf(c); return famStage(m) === g.k && (!q || m.some(function (x) { return clientMatch(x, q); })); }), archived = 0;
       found += rows.length;
-      if (!q && (g.k === "סגרו" || g.k === "הושלם")) { var all0 = rows.length; rows = rows.filter(function (c) { var k = childOf(c); return boardActive(c) || !!(k && foldedHenna(k) && boardActive(k)); }); archived = all0 - rows.length; }
-      if (g.k === "מתלבטים") rows.sort(function (a, b) { return (a.followUp || "0").localeCompare(b.followUp || "0"); });
+      if (!q && (g.k === "סגרו" || g.k === "הושלם")) { var all0 = rows.length; rows = rows.filter(function (c) { return famOf(c).some(function (x) { return isWon(x) ? boardActive(x) : stageOf(x) !== "אבדו"; }); }); archived = all0 - rows.length; }
+      var fu = function (c) { return famOf(c).filter(function (x) { return stageOf(x) === "מתלבטים"; }).map(function (x) { return x.followUp || "0"; }).sort()[0] || "0"; };
+      if (g.k === "מתלבטים") rows.sort(function (a, b) { return fu(a).localeCompare(fu(b)); });
       else if (g.k === "ליד חדש") rows.sort(function (a, b) { return (a.createdAt || "").localeCompare(b.createdAt || ""); });
       else rows.sort(function (a, b) { return (a.eventDate || "9").localeCompare(b.eventDate || "9"); });
-      var sum = rows.reduce(function (t, c) { var k = childOf(c); return t + dealValue(c) + (k && foldedHenna(k) ? dealValue(k) : 0); }, 0);
-      var body = rows.length ? rows.map(clientCard).join("") :
+      /* בעמודות הסגורות מסכמים רק אירועים שנסגרו; הצעה פתוחה של אותו לקוח לא נכנסת לסכום */
+      var sum = rows.reduce(function (t, c) { return t + famOf(c).reduce(function (a, x) { var inSum = g.k === "סגרו" || g.k === "הושלם" ? isWon(x) : g.k === "אבדו" ? stageOf(x) === "אבדו" : !isWon(x) && stageOf(x) !== "אבדו"; return a + (inSum ? dealValue(x) : 0); }, 0); }, 0);
+      var body = rows.length ? rows.map(function (c) { var m = famOf(c); return m.length > 1 ? famCard(m) : clientCard(c); }).join("") :
         '<div class="empty">' + (loaded.clients ? (g.k === "ליד חדש" ? "אין לידים חדשים. הוסיפו ליד בכפתור למעלה." : g.k === "בתהליך" ? "אין לקוחות בתהליך" : g.k === "מתלבטים" ? "אין מתלבטים כרגע" : g.k === "סגרו" ? "עוד אין עסקאות סגורות" : "אין לקוחות שאבדו") : "טוען…") + '</div>';
       if (q && !rows.length) body = '<div class="empty">אין תוצאות בעמודה הזו</div>';
       return '<div class="col" id="col-' + g.k + '"><div class="col-head"><h3>' + g.label + ' <span class="muted num">' + rows.length + '</span></h3><span class="sum num">' + (sum ? shekel(sum) : "") + '</span></div><div class="col-sub">' + g.sub + (archived ? ' · <a href="#sources" style="color:inherit;text-decoration:underline">' + archived + " מחודשים קודמים במקורות והמרות</a> (או בחיפוש)" : "") + '</div>' + body + '</div>';
@@ -2739,7 +2757,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (typing) { var gb = $("goal-bars"); if (gb) gb.innerHTML = goalBarsHtml(single, d, n); }
     else $("sum-goals").innerHTML = single ? '<div class="chart" style="margin-bottom:12px"><h3>יעדים ל' + ymLabel(single) + '</h3><div class="fields" style="display:flex;gap:10px;flex-wrap:wrap"><div class="field"><label for="goal-deals">יעד עסקאות</label><input id="goal-deals" type="number" min="0" inputmode="numeric" value="' + (g.deals || "") + '"' + dis() + '></div><div class="field"><label for="goal-rev">יעד הכנסה (₪)</label><input id="goal-rev" type="number" min="0" inputmode="numeric" value="' + (g.revenue || "") + '"' + dis() + '></div><div class="field"><label for="goal-leads">יעד לידים</label><input id="goal-leads" type="number" min="0" inputmode="numeric" value="' + (g.leads || "") + '"' + dis() + '></div></div><div id="goal-bars">' + goalBarsHtml(single, d, n) + "</div></div>" : "";
     function tile(t, v, sub) { return '<div class="chart"><h3>' + t + '</h3><div style="font-size:26px;font-weight:700" class="num">' + v + '</div><div class="cap">' + (sub || "") + "</div></div>"; }
-    $("sum-tiles").innerHTML = tile("לידים", d.leads, "") + tile("עסקאות שנסגרו", n, d.leads ? Math.round(n / d.leads * 100) + "% מהלידים" : "") + tile("שווי עסקאות", shekel(d.value), n ? "ממוצע " + shekel(Math.round(d.value / n)) + " לעסקה" : "") + tile("שולם", shekel(d.paid), "") + tile("חוב פתוח", shekel(d.debt), d.debt ? "יתרה לגבייה" : "אין חוב") + tile("אירועים שהתקיימו", d.held, "") + tile("הוצאות פרסום", shekel(d.spend), d.spend && n ? "עלות לעסקה " + shekel(Math.round(d.spend / n)) : "") + (waData && waKey === waRange().join("|") ? tile("לחצו על וואטסאפ באתר", waData.wa_sessions || 0, "מתוך " + (waData.sessions || 0) + " ביקורים" + (waData.wa_sessions && d.spend ? " · עלות ללחיצה " + shekel(Math.round(d.spend / waData.wa_sessions)) : "")) : "");
+    var two = 0, one = 0, oneOf2 = 0, seenF = {};
+    d.won.forEach(function (c) { var k = famKey(c); if (seenF[k]) return; seenF[k] = 1; var m = famOf(c); if (m.filter(isWon).length > 1) two++; else { one++; if (m.length > 1) oneOf2++; } });
+    $("sum-tiles").innerHTML = tile("לידים", d.leads, "") + tile("עסקאות שנסגרו", n, d.leads ? Math.round(n / d.leads * 100) + "% מהלידים" : "") + tile("שווי עסקאות", shekel(d.value), n ? "ממוצע " + shekel(Math.round(d.value / n)) + " לעסקה" : "") + tile("סגרו 2 אירועים", two, "לקוחות") + tile("סגרו אירוע אחד", one, oneOf2 ? "מתוכם " + oneOf2 + " שהתעניינו ב-2" : "לקוחות") + tile("שולם", shekel(d.paid), "") + tile("חוב פתוח", shekel(d.debt), d.debt ? "יתרה לגבייה" : "אין חוב") + tile("אירועים שהתקיימו", d.held, "") + tile("הוצאות פרסום", shekel(d.spend), d.spend && n ? "עלות לעסקה " + shekel(Math.round(d.spend / n)) : "") + (waData && waKey === waRange().join("|") ? tile("לחצו על וואטסאפ באתר", waData.wa_sessions || 0, "מתוך " + (waData.sessions || 0) + " ביקורים" + (waData.wa_sessions && d.spend ? " · עלות ללחיצה " + shekel(Math.round(d.spend / waData.wa_sessions)) : "")) : "");
     var ms = Object.keys(d.months).filter(Boolean).sort().reverse();
     $("sum-months").innerHTML = ms.length ? ms.map(function (k) { var m = d.months[k]; return "<tr><td><b>" + ymLabel(k) + '</b></td><td class="num">' + m.leads + '</td><td class="num">' + m.n + '</td><td class="num">' + shekel(m.value) + '</td><td class="num">' + shekel(m.paid) + '</td><td class="num">' + shekel(m.debt) + '</td><td class="num">' + shekel(m.spend) + "</td></tr>"; }).join("") : '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--ink-2)">אין נתונים בתקופה הזו</td></tr>';
     var rows = d.won.slice().sort(function (a, b) { return closedYm(b).localeCompare(closedYm(a)) || (b.eventDate || "").localeCompare(a.eventDate || ""); });
@@ -2809,7 +2829,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (!isLead(c) || !inRange(ymOf(c.createdAt), pr)) return;
       var s = c.source || DIRECT, fam = [c].concat(state.clients.filter(function (x) { return x.parentId === c.id; }));
       if (!map[s]) map[s] = { name: s, channel: "", spend: null, camp: null, n: {}, total: 0, rev: 0 };
-      var m = map[s], wonF = fam.filter(function (x) { return isWonSt(stageOf(x)); }), st = stageOf(wonF[0] || c);
+      var m = map[s], wonF = fam.filter(function (x) { return isWonSt(stageOf(x)); }), st = famStage(fam);
       m.n[st] = (m.n[st] || 0) + 1; m.total++;
       wonF.forEach(function (x) { m.rev += dealValue(x); });
     });
@@ -2852,14 +2872,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     renderSummary();
     var st = sourceStats(), withData = st.filter(function (s) { return s.total > 0; });
     var ranked = withData.slice().sort(function (a, b) { return b.conv - a.conv || b.total - a.total; });
-    var small = state.clients.length < 15, ins;
+    var small = famCount(state.clients) < 15, ins;
     if (!state.clients.length) ins = loaded.clients ? "אין עדיין לקוחות, ולכן אין מה להשוות. אחרי שיהיו לקוחות ממקורות שונים יופיע כאן הסיכום." : "טוען…";
     else if (ranked.length < 2) ins = "כל הלקוחות עד כה הגיעו ממקור אחד, ולכן אין עדיין השוואה בין מקורות.";
     else {
       var best = ranked[0], worst = ranked[ranked.length - 1];
       ins = best.conv === worst.conv ? "אחוז ההמרה זהה בכל המקורות (" + Math.round(best.conv * 100) + "%)."
         : "<b>" + esc(best.name) + "</b> ממירה הכי טוב: " + best.won + " מתוך " + best.total + " (" + Math.round(best.conv * 100) + "%). <b>" + esc(worst.name) + "</b> הכי חלשה: " + worst.won + " מתוך " + worst.total + " (" + Math.round(worst.conv * 100) + "%).";
-      if (small) ins += ' <span class="muted">יש רק ' + state.clients.length + ' לקוחות, המדגם קטן ולא כדאי להסיק ממנו מסקנות סופיות.</span>';
+      if (small) ins += ' <span class="muted">יש רק ' + famCount(state.clients) + ' לקוחות, המדגם קטן ולא כדאי להסיק ממנו מסקנות סופיות.</span>';
     }
     $("insight").innerHTML = ins;
       var waRows = st.filter(function (s) { return s.web && (s.web.wa || s.web.sessions); }).sort(function (a, b) { return b.web.wa - a.web.wa || b.web.sessions - a.web.sessions; });
@@ -3579,7 +3599,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var pl = []; try { pl = openPayList().filter(payToday); } catch (e) {}
       set("home-urgent-s", pl.length ? (pl.length === 1 ? "מתוכם תשלום אחד לסגור עכשיו" : "מתוכם " + pl.length + " תשלומים לסגור עכשיו") : (tc.today ? (tc.today === 1 ? "ועוד דבר אחד להיום" : "ועוד " + tc.today + " דברים להיום") : ""));
     }
-    var nNew = famCount(state.clients.filter(function (c) { return !c.example && stageOf(c) === "ליד חדש"; }));
+    var nNew = famRoots().filter(function (c) { return !c.example && famStage(famOf(c)) === "ליד חדש"; }).length;
     set("ht-clients", nNew ? (nNew === 1 ? "ליד חדש אחד" : nNew + " לידים חדשים") : "אין לידים חדשים");
     var all = [], sum = 0; try { all = openPayList(); sum = all.reduce(function (t, c) { return t + (payOf(c).bal || 0); }, 0); } catch (e) {}
     set("ht-payments", all.length ? shekel(sum) + " פתוח" : "אין תשלומים פתוחים");
@@ -3681,7 +3701,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   document.addEventListener("change", function (e) {
     var t = e.target, card = t.closest(".card");
-    if (t.dataset.act === "stage" && card) setStatus2(card.dataset.id, t.value);
+    if (t.dataset.act === "stage" && card) setStatus2(t.dataset.id || card.dataset.id, t.value);
     if (t.dataset.act === "sheet-stage" && openId) setStatus2(openId, t.value);
     if (t.dataset.henna && openId) { var hc = byId(state.clients, openId); if (hc) { var hh = Object.assign({}, hc.henna || {}), hk = t.dataset.henna; hh[hk] = t.type === "checkbox" ? t.checked : (hk === "guests" || hk === "discount" ? (Number(t.value) || 0) : t.value); guard(async function () { await patch("clients", openId, { henna: hh });
       if (hk === "on") renderSheet(true); }); } }
