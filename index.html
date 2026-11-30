@@ -1543,6 +1543,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var acc = (c.offers || []).filter(function (o) { return o.status === "התקבלה"; });
     return acc.length ? Number(acc[acc.length - 1].amount) || 0 : 0;
   }
+  /* חתונה + חינה (30.11.2026): שני כרטיסים של אותו לקוח הם ליד אחד ועסקה אחת; הכסף והתאריכים נשארים לפי כל כרטיס */
+  function parentOf(c) { return c && c.parentId ? byId(state.clients, c.parentId) : null; }
+  function childOf(c) { var id = c && c.henna && c.henna.cardId, k = id ? byId(state.clients, id) : null; return k && k.parentId === c.id ? k : state.clients.filter(function (x) { return x.parentId === (c && c.id); })[0] || null; }
+  function famKey(c) { return parentOf(c) ? c.parentId : c.id; }
+  function isLead(c) { return !parentOf(c); }
+  function famCount(list) { var m = {}; list.forEach(function (c) { m[famKey(c)] = 1; }); return Object.keys(m).length; }
+  function kindOf(c) { return parentOf(c) ? "חינה" : childOf(c) ? c.eventType || "חתונה" : ""; }
+  function evName(c) { var k = kindOf(c); return c.name + (k ? " (" + k + ")" : ""); }
+  /* חינה שבאותו שלב כמו החתונה לא מוצגת ככרטיס נפרד ברשימות לידים */
+  function foldedHenna(c) { var p = parentOf(c); return !!p && stageOf(p) === stageOf(c); }
+
   function allEvents() {
     var rows = [];
     state.clients.filter(function (c) { return isWon(c); }).forEach(function (c) {
@@ -1794,19 +1805,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     L.push("☀️ בוקר טוב שי, המשימות להיום (" + weekday(todayStr()) + ", " + fmtDate(todayStr()) + ")");
     L.push("");
     L.push("📦 אירועים בעוד שבוע, לבדוק כמויות ומוכנות אריזה:");
-    if (d.week.length) d.week.forEach(function (e) { L.push("• " + e.name + " · " + (e.guests ? e.guests + " מוזמנים" : "מספר מוזמנים חסר") + (e.venue ? " · " + e.venue : " · אולם חסר") + (e.pkg ? " · " + e.pkg : "")); }); else L.push("• אין");
+    if (d.week.length) d.week.forEach(function (e) { L.push("• " + (e.derived ? evName(e.row) : e.name) + " · " + (e.guests ? e.guests + " מוזמנים" : "מספר מוזמנים חסר") + (e.venue ? " · " + e.venue : " · אולם חסר") + (e.pkg ? " · " + e.pkg : "")); }); else L.push("• אין");
     L.push("");
     L.push("⏳ אירועים שהסתיימו אתמול, לשלוח בקשת פירוט לזיכוי:");
-    if (d.ended.length) d.ended.forEach(function (e) { L.push("• " + e.name + (e.derived && e.row.phone ? " · " + e.row.phone : "")); }); else L.push("• אין");
+    if (d.ended.length) d.ended.forEach(function (e) { L.push("• " + (e.derived ? evName(e.row) : e.name) + (e.derived && e.row.phone ? " · " + e.row.phone : "")); }); else L.push("• אין");
     L.push("");
     L.push("💳 זיכויים דחופים (תקרה של " + RF_DAYS + " ימים מיום האיסוף):");
-    if (d.urgent.length) d.urgent.forEach(function (c) { var r = rfOf(c); L.push("• " + c.name + " · נאסף " + fmtDate(r.pickupDate) + " · " + leftText(r.left) + " (עד " + fmtDate(r.due) + ")"); }); else L.push("• אין");
+    if (d.urgent.length) d.urgent.forEach(function (c) { var r = rfOf(c); L.push("• " + evName(c) + " · נאסף " + fmtDate(r.pickupDate) + " · " + leftText(r.left) + " (עד " + fmtDate(r.due) + ")"); }); else L.push("• אין");
     var pu = openPayList().filter(payUrgent);
     L.push("");
     L.push("💰 תשלומים דחופים לגבייה:");
-    if (pu.length) pu.forEach(function (c) { var p = payOf(c); L.push("• " + c.name + " · " + (p.value ? "יתרה " + shekel(p.bal) : "שווי עסקה לא הוזן") + " · " + payState(c).t); }); else L.push("• אין");
+    if (pu.length) pu.forEach(function (c) { var p = payOf(c); L.push("• " + evName(c) + " · " + (p.value ? "יתרה " + shekel(p.bal) : "שווי עסקה לא הוזן") + " · " + payState(c).t); }); else L.push("• אין");
     var rr = rsvpInbox();
-    if (rr.length) { L.push(""); L.push("📝 טפסי אישורי הגעה שהתקבלו, להפיק הצעה סופית:"); rr.forEach(function (f) { var c = byId(state.clients, f.client_id); L.push("• " + (c ? c.name : "לקוח") + " · " + ((f.answers || {}).guests || "?") + " מאשרים"); }); }
+    if (rr.length) { L.push(""); L.push("📝 טפסי אישורי הגעה שהתקבלו, להפיק הצעה סופית:"); rr.forEach(function (f) { var c = byId(state.clients, f.client_id); L.push("• " + (c ? evName(c) : "לקוח") + " · " + ((f.answers || {}).guests || "?") + " מאשרים"); }); }
     return L.join("\n");
   }
   var digestMsg = "";
@@ -2123,11 +2134,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var acc = (row.offers || []).filter(function (o) { return o.status === "התקבלה"; }).pop();
       var desc = descOf(["לקוח: " + row.name, row.phone ? "טלפון: " + row.phone : "", row.email ? "אימייל: " + row.email : "", row.guests ? "מוזמנים: " + row.guests : "", row.venue ? "אולם: " + row.venue : "", acc && acc.pkg ? "חבילה: " + acc.pkg : "", dealValue(row) ? "שווי: " + shekel(dealValue(row)) : ""]);
       if (isWonSt(st) && row.eventDate) {
-        add("event", { summary: "אירוע ש.מ.ש" + (isHenna(row) ? " (חינה)" : "") + ": " + row.name, date: row.eventDate, allDay: true, desc: desc });
-        if (!isHenna(row)) add("guests", { summary: "שליחת טופס אישורי הגעה: " + row.name, date: shift(row.eventDate, -RSVP_DAYS), time: s.hour, desc: desc }); /* 9 ימים לפני; בחינה אין אישורי הגעה */
-        add("supply", { summary: "תיאום אספקה והגעה: " + row.name, date: shift(row.eventDate, -s.supplyDays), time: s.hour, desc: desc });
+        add("event", { summary: "אירוע ש.מ.ש" + (isHenna(row) ? " (חינה)" : kindOf(row) ? " (" + kindOf(row) + ")" : "") + ": " + row.name, date: row.eventDate, allDay: true, desc: desc });
+        if (!isHenna(row)) add("guests", { summary: "שליחת טופס אישורי הגעה: " + evName(row), date: shift(row.eventDate, -RSVP_DAYS), time: s.hour, desc: desc }); /* 9 ימים לפני; בחינה אין אישורי הגעה */
+        add("supply", { summary: "תיאום אספקה והגעה: " + evName(row), date: shift(row.eventDate, -s.supplyDays), time: s.hour, desc: desc });
       }
-      if (st === "מתלבטים" && row.followUp) add("followup", { summary: "פולואפ: " + row.name, date: row.followUp, time: s.hour, desc: desc });
+      if (st === "מתלבטים" && row.followUp) add("followup", { summary: "פולואפ: " + evName(row), date: row.followUp, time: s.hour, desc: desc });
     } else if (col === "events" && row.date) {
       eventItems(row.name, row.date, descOf(["אירוע: " + row.name, row.guests ? "מוזמנים: " + row.guests : "", row.venue ? "אולם: " + row.venue : "", row.pkg ? "חבילה: " + row.pkg : "", row.price ? "מחיר: " + shekel(row.price) : ""]));
     }
@@ -2290,6 +2301,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   /* ---- today ---- */
   function waBtn(c) { var w = waNum(c.phone); return w ? '<a class="btn ghost sm" href="https://wa.me/' + w + '" target="_blank" rel="noopener">ווטסאפ</a>' : ""; }
   function arow(o) {
+    var oc = o.cid ? byId(state.clients, o.cid) : null;
+    if (oc && o.title === oc.name) o.title = evName(oc);
     var chips = (o.chips || []).map(function (x) { return '<span class="chip ' + (x[1] || "") + '">' + esc(x[0]) + '</span>'; }).join("");
     return '<div class="arow"' + (o.cid ? ' data-cid="' + esc(o.cid) + '"' : "") + '><div class="ar-main"><div class="ar-title">' + (o.cid ? '<button data-act="open-id">' + esc(o.title) + '</button>' : esc(o.title)) + '</div><div class="ar-sub">' + o.sub + '</div></div>' +
       '<div class="ar-chips">' + chips + '</div><div class="ar-acts">' + (o.acts || "") + '</div></div>';
@@ -2300,7 +2313,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   function todayData() {
     var today = todayStr(), s = [];
-    var newL = state.clients.filter(function (c) { return stageOf(c) === "ליד חדש"; }).sort(function (a, b) { return (a.createdAt || "").localeCompare(b.createdAt || ""); });
+    var newL = state.clients.filter(function (c) { return stageOf(c) === "ליד חדש" && !foldedHenna(c); }).sort(function (a, b) { return (a.createdAt || "").localeCompare(b.createdAt || ""); });
     var rN = newL.map(function (c) {
       var age = c.createdAt ? daysAgo(c.createdAt) : 0;
       return arow({ cid: c.id, title: c.name, sub: esc((c.eventType || "") + (c.eventDate ? " · " + fmtDate(c.eventDate) : "") + (c.guests ? " · " + c.guests + " מוזמנים" : "")) + (c.notes ? '<br>' + esc(c.notes) : ""),
@@ -2424,8 +2437,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var logLine = l ? esc(l.type || "") + ", " + ago(l.at) + (l.text ? ': <span class="muted">' + esc(l.text.length > 60 ? l.text.slice(0, 60) + "…" : l.text) + '</span>' : "") : '<span class="muted">אין תיעוד שיחות</span>';
     var calChip = ""; var cs = calStatusFor("clients", c); if (cs === "synced") calChip = '<span class="chip good">ביומן</span>'; else if (cs === "pending") calChip = '<span class="chip warn">לא ביומן עדיין</span>';
     return '<article class="card" data-id="' + esc(c.id) + '">' +
-      '<div class="name"><button data-act="open">' + esc(c.name) + '</button>' + (c.example ? '<span class="chip ex">דוגמה</span>' : "") + '</div>' +
+      '<div class="name"><button data-act="open">' + esc(c.name) + '</button>' + (c.example ? '<span class="chip ex">דוגמה</span>' : "") + (kindOf(c) ? '<span class="chip acc">' + esc(childOf(c) && foldedHenna(childOf(c)) ? kindOf(c) + " + חינה" : kindOf(c)) + '</span>' : "") + '</div>' +
       '<div class="meta"><span>' + esc(c.eventType || "") + '</span><span class="num">' + fmtDate(c.eventDate) + '</span>' + (c.guests ? '<span class="num">' + nf.format(c.guests) + ' מוזמנים</span>' : "") + '</div>' +
+      (childOf(c) && foldedHenna(childOf(c)) ? '<div class="meta"><span>חינה</span><span class="num">' + fmtDate(childOf(c).eventDate) + '</span>' + (childOf(c).guests ? '<span class="num">' + nf.format(childOf(c).guests) + ' מוזמנים</span>' : "") + '<button class="btn ghost sm" data-act="pair-go" data-id="' + esc(childOf(c).id) + '">פתיחת כרטיס החינה</button></div>' : "") +
       (st === "ליד חדש" ? (c.notes ? '<div class="meta">' + esc(c.notes) + '</div>' : "") : '<div class="line"><b>הצעה</b><span>' + offerLine + '</span><b>קשר אחרון</b><span>' + logLine + '</span>' + (v && isWonSt(st) ? '<b>סגר ב</b><span class="num"><b style="color:var(--good)">' + shekel(v) + '</b></span>' : "") + '</div>') +
       '<div class="meta"><span class="chip acc">' + esc(c.source || DIRECT) + '</span>' + (c.createdAt ? '<span class="chip' + (st === "ליד חדש" ? " warn" : "") + '">' + (st === "ליד חדש" ? "הגיע " + ago(c.createdAt) + " · " : "נכנס ") + esc(fmtDT(c.createdAt)) + '</span>' : "") + fuChip + calChip + stChips(c) + '</div>' +
       (c.phone || c.email ? '<div class="meta">' + (c.phone ? '<span class="ltr num">' + esc(c.phone) + '</span>' : "") + (c.email ? '<span class="ltr">' + esc(c.email) + '</span>' : "") + '</div>' : '<div class="meta"><span class="chip bad">אין פרטי קשר</span></div>') +
@@ -2446,13 +2460,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function renderBoard() {
     var q = ($("cl-search").value || "").trim().toLowerCase(), info = $("cl-search-info"), found = 0;
     $("board").innerHTML = GROUPS.map(function (g) {
-      var rows = state.clients.filter(function (c) { return stageOf(c) === g.k && (!q || clientMatch(c, q)); }), archived = 0;
+      var rows = state.clients.filter(function (c) { if (stageOf(c) !== g.k || foldedHenna(c)) return false; var k = childOf(c); return !q || clientMatch(c, q) || !!(k && foldedHenna(k) && clientMatch(k, q)); }), archived = 0;
       found += rows.length;
-      if (!q && (g.k === "סגרו" || g.k === "הושלם")) { var all0 = rows.length; rows = rows.filter(boardActive); archived = all0 - rows.length; }
+      if (!q && (g.k === "סגרו" || g.k === "הושלם")) { var all0 = rows.length; rows = rows.filter(function (c) { var k = childOf(c); return boardActive(c) || !!(k && foldedHenna(k) && boardActive(k)); }); archived = all0 - rows.length; }
       if (g.k === "מתלבטים") rows.sort(function (a, b) { return (a.followUp || "0").localeCompare(b.followUp || "0"); });
       else if (g.k === "ליד חדש") rows.sort(function (a, b) { return (a.createdAt || "").localeCompare(b.createdAt || ""); });
       else rows.sort(function (a, b) { return (a.eventDate || "9").localeCompare(b.eventDate || "9"); });
-      var sum = rows.reduce(function (t, c) { return t + dealValue(c); }, 0);
+      var sum = rows.reduce(function (t, c) { var k = childOf(c); return t + dealValue(c) + (k && foldedHenna(k) ? dealValue(k) : 0); }, 0);
       var body = rows.length ? rows.map(clientCard).join("") :
         '<div class="empty">' + (loaded.clients ? (g.k === "ליד חדש" ? "אין לידים חדשים. הוסיפו ליד בכפתור למעלה." : g.k === "בתהליך" ? "אין לקוחות בתהליך" : g.k === "מתלבטים" ? "אין מתלבטים כרגע" : g.k === "סגרו" ? "עוד אין עסקאות סגורות" : "אין לקוחות שאבדו") : "טוען…") + '</div>';
       if (q && !rows.length) body = '<div class="empty">אין תוצאות בעמודה הזו</div>';
@@ -2685,9 +2699,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var r = periodRange(srcPeriod), won = closedInRange(r), today = todayStr();
     var d = { r: r, won: won, value: 0, paid: 0, debt: 0, spend: 0, leads: 0, held: 0, months: {} };
     function mo(ym) { return d.months[ym] || (d.months[ym] = { ym: ym, leads: 0, n: 0, value: 0, paid: 0, debt: 0, spend: 0 }); }
-    won.forEach(function (c) { var p = payOf(c), m = mo(closedYm(c)); d.value += p.value; d.debt += p.bal; m.n++; m.value += p.value; m.debt += p.bal; });
+    var seen = {}; won.slice().sort(function (a, b) { return closedYm(a).localeCompare(closedYm(b)); }).forEach(function (c) { var p = payOf(c), m = mo(closedYm(c)); d.value += p.value; d.debt += p.bal; if (!seen[famKey(c)]) { seen[famKey(c)] = 1; m.n++; } m.value += p.value; m.debt += p.bal; });
     state.clients.forEach(function (c) {
-      var ym = ymOf(c.createdAt); if (inRange(ym, r)) { d.leads++; mo(ym).leads++; }
+      var ym = ymOf(c.createdAt); if (isLead(c) && inRange(ym, r)) { d.leads++; mo(ym).leads++; }
       if (isWon(c) && c.eventDate && c.eventDate < today && inRange(ymOf(c.eventDate), r)) d.held++;
       var p = payOf(c); if (isWon(c) && p.amount) { var py = ymOf(p.date || c.eventDate); if (inRange(py, r)) { d.paid += p.amount; mo(py).paid += p.amount; } }
     });
@@ -2705,7 +2719,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function goalBarsHtml(ym, d, n) { var g = (state.goals || {})[ym] || {}; return goalBar("עסקאות שנסגרו", n, g.deals || 0, false) + goalBar("הכנסה", d.value, g.revenue || 0, true) + goalBar("לידים", d.leads, g.leads || 0, false); }
   function renderSummary() {
     if (!$("sum-tiles")) return;
-    var d = summaryData(), n = d.won.length, single = d.r && d.r[0] === d.r[1] ? d.r[0] : "";
+    var d = summaryData(), n = famCount(d.won), single = d.r && d.r[0] === d.r[1] ? d.r[0] : "";
     if ($("sum-nodate") && !(document.activeElement && document.activeElement.hasAttribute && document.activeElement.hasAttribute("data-cl-edit"))) $("sum-nodate").innerHTML = noDateList();
     $("sum-note").innerHTML = "תקופה: <b>" + (d.r ? (single ? ymLabel(single) : ymLabel(d.r[0]) + " עד " + ymLabel(d.r[1])) : "כל הזמן") + "</b>. עסקה נספרת בחודש שבו נסגרה. כסף ששולם לפי תאריך התשלום. הוצאות פרסום לפי חודש יצירת הקמפיין.";
     var g = (state.goals || {})[single] || {}, ae = document.activeElement, typing = ae && /^goal-/.test(ae.id || "");
@@ -2779,12 +2793,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var pr = periodRange(srcPeriod);
     state.campaigns.forEach(function (c) { map[c.name] = { name: c.name, channel: c.channel || "", spend: campSpendIn(c, pr), camp: c, n: {}, total: 0, rev: 0 }; });
     state.clients.forEach(function (c) {
-      if (!inRange(ymOf(c.createdAt), pr)) return;
-      var s = c.source || DIRECT;
+      if (!isLead(c) || !inRange(ymOf(c.createdAt), pr)) return;
+      var s = c.source || DIRECT, fam = [c].concat(state.clients.filter(function (x) { return x.parentId === c.id; }));
       if (!map[s]) map[s] = { name: s, channel: "", spend: null, camp: null, n: {}, total: 0, rev: 0 };
-      var m = map[s], st = stageOf(c);
+      var m = map[s], wonF = fam.filter(function (x) { return isWonSt(stageOf(x)); }), st = stageOf(wonF[0] || c);
       m.n[st] = (m.n[st] || 0) + 1; m.total++;
-      if (isWonSt(st)) m.rev += dealValue(c);
+      wonF.forEach(function (x) { m.rev += dealValue(x); });
     });
     if (waData && waKey === waRange().join("|")) Object.keys(waData.by_src || {}).forEach(function (k) {
       var nm = k === "ישיר" ? DIRECT : k, v = waData.by_src[k];
@@ -3552,7 +3566,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var pl = []; try { pl = openPayList().filter(payToday); } catch (e) {}
       set("home-urgent-s", pl.length ? (pl.length === 1 ? "מתוכם תשלום אחד לסגור עכשיו" : "מתוכם " + pl.length + " תשלומים לסגור עכשיו") : (tc.today ? (tc.today === 1 ? "ועוד דבר אחד להיום" : "ועוד " + tc.today + " דברים להיום") : ""));
     }
-    var nNew = state.clients.filter(function (c) { return !c.example && stageOf(c) === "ליד חדש"; }).length;
+    var nNew = state.clients.filter(function (c) { return !c.example && stageOf(c) === "ליד חדש" && !foldedHenna(c); }).length;
     set("ht-clients", nNew ? (nNew === 1 ? "ליד חדש אחד" : nNew + " לידים חדשים") : "אין לידים חדשים");
     var all = [], sum = 0; try { all = openPayList(); sum = all.reduce(function (t, c) { return t + (payOf(c).bal || 0); }, 0); } catch (e) {}
     set("ht-payments", all.length ? shekel(sum) + " פתוח" : "אין תשלומים פתוחים");
@@ -3560,7 +3574,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     set("ht-events", ev.length ? (ev.length === 1 ? "אירוע אחד החודש" : ev.length + " החודש") : "אין אירועים החודש");
     var pn = 0; try { pn = (state.pstmt || []).filter(ptnIsNext).length; } catch (e) {}
     set("ht-suppliers", pn ? pn + " לתשלום ב-1 לחודש" : "תשלומים וגיוס מפיקים");
-    var nm = state.clients.filter(function (c) { return !c.example && String(c.createdAt || "").slice(0, 7) === ym; }).length;
+    var nm = state.clients.filter(function (c) { return !c.example && isLead(c) && String(c.createdAt || "").slice(0, 7) === ym; }).length;
     set("ht-data", nm === 1 ? "ליד אחד החודש" : nm + " לידים החודש");
     var fw = $("folder-warn"); set("ht-settings", fw && !fw.hidden && fw.querySelector("button") && !fw.querySelector("button").hidden ? "📁 צריך לבחור תיקייה" : "יומן, גיבוי ותיקיות");
     var rc = 0; try { rc = (state.reminders || []).filter(function (r) { return !r.done && new Date(r.due_at).getTime() <= Date.now() + 86400000; }).length; } catch (e) {}
