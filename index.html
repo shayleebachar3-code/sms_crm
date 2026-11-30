@@ -1404,9 +1404,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (c.parentId) return { w: byId(state.clients, c.parentId), h: c };
     var hid = c.henna && c.henna.cardId; return hid ? { w: c, h: byId(state.clients, hid) } : null;
   }
+  /* שי, 30.11.2026: ההטבה היא רשות ובבחירה חופשית: כל סכום הנחה, כל מוצר מתנה, או טקסט חופשי */
+  function benefitWhat(h) {
+    h = h || {};
+    var amt = Number(h.discount) || 0;
+    if (h.benefit === "discount") return amt ? "הנחה של " + shekel(amt) : "הנחה (לא הוזן סכום)";
+    if (h.benefit === "gift") return "מוצר מתנה" + (h.gift ? " (" + h.gift + ")" : "");
+    if (h.benefit === "other") return h.other || "הטבה (לא פורטה)";
+    return "";
+  }
   function benefitTxt(w) {
-    var h = (w && w.henna) || {}, on = h.benefitOn === "wedding" ? "על החתונה" : "על החינה";
-    return h.benefit === "discount" ? "הנחה של 500 ₪ " + on : h.benefit === "gift" ? "מוצר מתנה " + on + (h.gift ? " (" + h.gift + ")" : "") : "";
+    var h = (w && w.henna) || {}, t = benefitWhat(h);
+    return t ? t + " · " + (h.benefitOn === "wedding" ? "על החתונה" : "על החינה") : "";
   }
   function pairTabs(c) {
     var p = pairOf(c); if (!p || !p.w || !p.h) return "";
@@ -1418,8 +1427,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     return '<div style="margin:0 0 12px"><div style="display:flex;gap:8px">' + tab(p.w, "חתונה", "💍") + tab(p.h, "חינה", "🌿") + '</div>' + (bt ? '<div class="muted" style="font-size:13px;margin-top:6px">🎁 הטבה שהובטחה: <b>' + esc(bt) + '</b></div>' : "") + '</div>';
   }
   function hennaBenefitTxt(p) {
-    var h = (p && p.henna) || {};
-    return h.benefit === "discount" ? " <b>הטבה שהובטחה: הנחה של 500 ₪ על החינה.</b>" : h.benefit === "gift" ? " <b>הטבה שהובטחה: מוצר מתנה" + (h.gift ? " (" + esc(h.gift) + ")" : "") + ".</b>" : "";
+    var t = benefitTxt(p);
+    return t ? " <b>הטבה שהובטחה: " + esc(t) + ".</b>" : "";
   }
   function hennaBack(c) {
     if (!c.parentId) return "";
@@ -1434,9 +1443,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var pk = '<div class="field"><label>חבילה לחינה</label><select data-henna="pkg"' + d + '><option value="">—</option>' + Object.keys(BPK).map(function (n) { return '<option value="' + esc(n) + '"' + (h.pkg === n ? " selected" : "") + '>' + esc(BPK[n].en + " · " + BPK[n].he) + '</option>'; }).join("") + '</select></div>';
     return '<div style="padding:10px 0;border-top:1px solid var(--line)"><label style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer"><input type="checkbox" data-henna="on"' + (on ? " checked" : "") + d + '> ההורים מתכננים גם חינה?</label>' +
       (on ? '<div class="fields" style="margin-top:8px">' + inp("guests", "number", "כמות מוזמנים לחינה", ' min="0" inputmode="numeric"') + inp("date", "date", "תאריך החינה") + inp("venue", "text", "מיקום החינה") + pk +
-          '<div class="field"><label>הטבה על החינה</label><select data-henna="benefit"' + d + '>' + [["", "ללא הטבה"], ["discount", "הנחה של 500 ₪"], ["gift", "מוצר מתנה"]].map(function (o) { return '<option value="' + o[0] + '"' + ((h.benefit || "") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
+          '<div class="field"><label>הטבה ללקוח (לא חובה)</label><select data-henna="benefit"' + d + '>' + [["", "ללא הטבה"], ["discount", "הנחה בסכום שאבחר"], ["gift", "מוצר מתנה"], ["other", "הטבה אחרת"]].map(function (o) { return '<option value="' + o[0] + '"' + ((h.benefit || "") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
           (h.benefit ? '<div class="field"><label>ההטבה על</label><select data-henna="benefitOn"' + d + '>' + [["henna", "החינה"], ["wedding", "החתונה"]].map(function (o) { return '<option value="' + o[0] + '"' + ((h.benefitOn || "henna") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' : "") +
-          (h.benefit === "gift" ? inp("gift", "text", "איזה מוצר מתנה") : "") + '</div>' +
+          (h.benefit === "discount" ? inp("discount", "number", "סכום ההנחה (₪)", ' min="0" inputmode="numeric"') : "") + (h.benefit === "gift" ? inp("gift", "text", "איזה מוצר מתנה") : "") + (h.benefit === "other" ? inp("other", "text", "מה ההטבה") : "") + '</div>' +
         '<div class="field" style="margin-top:8px"><label>שינויים והערות לחינה</label><textarea data-henna="notes" rows="2" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px"' + d + '>' + esc(h.notes || "") + '</textarea></div>' +
         '<div style="margin-top:8px">' + (h.cardId && byId(state.clients, h.cardId) ? '<button type="button" class="btn sm" data-act="henna-open"' + d + '>🥃 סידור חבילת החינה: מותגים, החלפות וקוקטייל (כמו בחתונה)</button>' : '<button type="button" class="btn sm" data-act="henna-card"' + d + '>🥃 סידור חבילת החינה: מותגים, החלפות וקוקטייל (כמו בחתונה)</button><div class="muted" style="font-size:12.5px;margin-top:4px">נפתח סידור חבילה מלא לחינה, בדיוק כמו בחתונה: קהל, ערב, קוקטייל בר, מה שותים, הסרת מוצרים, בחירת חבילה והחלפת מותגים, והפקת קובץ הצעה לחינה בלבד. ההצעה של החתונה לא משתנה.</div>') + '</div>' : "") + '</div>';
   }
@@ -3672,7 +3681,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var t = e.target, card = t.closest(".card");
     if (t.dataset.act === "stage" && card) setStatus2(card.dataset.id, t.value);
     if (t.dataset.act === "sheet-stage" && openId) setStatus2(openId, t.value);
-    if (t.dataset.henna && openId) { var hc = byId(state.clients, openId); if (hc) { var hh = Object.assign({}, hc.henna || {}), hk = t.dataset.henna; hh[hk] = t.type === "checkbox" ? t.checked : (hk === "guests" ? (Number(t.value) || 0) : t.value); guard(async function () { await patch("clients", openId, { henna: hh }); if (hk === "on" || hk === "benefit" || hk === "benefitOn") renderSheet(true); }); } }
+    if (t.dataset.henna && openId) { var hc = byId(state.clients, openId); if (hc) { var hh = Object.assign({}, hc.henna || {}), hk = t.dataset.henna; hh[hk] = t.type === "checkbox" ? t.checked : (hk === "guests" || hk === "discount" ? (Number(t.value) || 0) : t.value); guard(async function () { await patch("clients", openId, { henna: hh }); if (hk === "on" || hk === "benefit" || hk === "benefitOn") renderSheet(true); }); } }
     if (t.dataset.cq && openId) { var cc = byId(state.clients, openId); if (cc) { var ca = Object.assign({}, cc.callAnswers || {}); ca[t.dataset.cq] = t.value; guard(function () { return patch("clients", openId, { callAnswers: ca }); }); } }
     if (t.dataset.field && openId) {
       var d = {}; d[t.dataset.field] = NUMERIC[t.dataset.field] ? (Number(t.value) || 0) : t.value;
