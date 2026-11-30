@@ -552,6 +552,7 @@ html[data-area="home"] #pay-alert{display:none!important}
       <div class="insight" id="sum-note"></div>
       <div id="sum-goals"></div>
       <div class="charts" id="sum-tiles"></div>
+      <div id="sum-loss"></div>
       <h3 style="margin:18px 0 8px">לפי חודש</h3>
       <div class="tablebox"><table><thead><tr><th>חודש</th><th>לידים</th><th>עסקאות שנסגרו</th><th>שווי</th><th>שולם</th><th>חוב פתוח</th><th>הוצאות פרסום</th></tr></thead><tbody id="sum-months"></tbody></table></div>
       <div id="sum-nodate"></div>
@@ -1748,7 +1749,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function stChips(c) {
     var st = stageOf(c);
     if (isWonSt(st)) return payChip(c) + rfChip(c) + dayChipHtml(c.eventDate, c.id, true);
-    if (st === "אבדו") return "";
+    if (st === "אבדו") return c.lossReason ? '<span class="chip" title="' + esc(c.lossNote || "") + '">סיבה: ' + esc(c.lossReason) + '</span>' : "";
     return (c.quote && !c.quote.sentAt ? '<span class="chip acc">הצעה מוכנה לשליחה</span>' : "") + dayChipHtml(c.eventDate, c.id, false);
   }
   function fillTpl(txt, c) {
@@ -2073,6 +2074,40 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       (q.sentAt ? '<span class="chip good">נשלחה ' + ago(q.sentAt) + '</span>' : '<button class="btn ghost sm" data-act="quote-sent"' + dis() + '>סימנתי כנשלחה</button>') + '</div></section>';
   }
 
+  /* ---- סיבת אובדן (שי, 30.11.2026): נשאלת בסימון "לא מעוניין" ונספרת בסיכום לפי לקוח ---- */
+  var LOSS_REASONS = ["מחיר", "התאריך תפוס אצלנו", "בחרו ספק אחר", "אין מענה", "האירוע בוטל או נדחה", "אחר"];
+  var losing = null;
+  function requestLoss(id) {
+    var c = byId(state.clients, id); if (!c || !canWrite) return;
+    losing = id;
+    $("closebox").innerHTML = '<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="ls-t"><h2 id="ls-t">למה לא נסגר: ' + esc(evName(c)) + '</h2><div class="dlg-body">' +
+      '<div class="opts">' + LOSS_REASONS.map(function (r) { return '<label class="opt"><input type="radio" name="ls-r" value="' + esc(r) + '"' + (c.lossReason === r ? " checked" : "") + '>' + esc(r) + '</label>'; }).join("") + '</div>' +
+      field("פירוט (לא חובה)", "ls-note", '<textarea id="ls-note" rows="2">' + esc(c.lossNote || "") + '</textarea>') + '</div>' +
+      '<div class="form-actions" style="margin-top:0"><button class="btn" data-act="ls-ok">סימון "לא מעוניין"</button><button class="btn ghost" data-act="cl-cancel">ביטול</button></div></div>';
+    $("closeoverlay").hidden = false;
+  }
+  function confirmLoss() {
+    var id = losing, sel = document.querySelector('input[name="ls-r"]:checked'); if (!id) return;
+    if (!sel) { toast("בחרו סיבה"); return; }
+    var d = { status: "לא מעוניין", lossReason: sel.value, lossNote: $("ls-note").value.trim() };
+    losing = null; $("closeoverlay").hidden = true;
+    guard(async function () { await patch("clients", id, d); renderBoard(); if (openId) renderSheet(true); });
+  }
+  /* לקוח אבוד = כל האירועים שלו "לא מעוניין"; נספר פעם אחת, לפי חודש הכניסה */
+  function lossStats(r) {
+    var m = {}, n = 0;
+    famRoots().forEach(function (c) {
+      var fam = famOf(c); if (!inRange(ymOf(c.createdAt), r) || famStage(fam) !== "אבדו") return;
+      var x = fam.filter(function (y) { return y.lossReason; })[0], k = x ? x.lossReason : "לא נרשמה סיבה";
+      m[k] = (m[k] || 0) + 1; n++;
+    });
+    return { n: n, rows: Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).map(function (k) { return [k, m[k]]; }) };
+  }
+  function lossHtml(r) {
+    var L = lossStats(r); if (!L.n) return "";
+    return '<div class="chart" style="margin-top:12px"><h3>למה לקוחות לא סגרו (' + L.n + ')</h3>' + L.rows.map(function (x) { var pct = Math.round(x[1] / L.n * 100); return '<div class="crow"><div class="ct"><span><b>' + esc(x[0]) + '</b></span><span class="num"><b>' + x[1] + '</b> (' + pct + '%)</span></div><div class="track" role="img" aria-label="' + esc(x[0]) + ' ' + pct + ' אחוז"><i style="width:' + pct + '%"></i></div></div>'; }).join("") + '</div>';
+  }
+
   /* ---- closing dialog ---- */
   var closing = null;
   function requestClose(id, extra) {
@@ -2102,7 +2137,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     $("cl-bal").textContent = !st ? "" : st === "טרם" ? "לא שולם עדיין" + (v ? ", יתרה " + shekel(v) : "") : "שולם " + shekel(a) + (v ? " · יתרה " + shekel(Math.max(0, v - a)) : "");
   }
   function closeDlg(cancelled) {
-    closing = null; $("closeoverlay").hidden = true;
+    closing = null; losing = null; $("closeoverlay").hidden = true;
     if (cancelled) { renderBoard(); renderSheet(true); }
   }
   function confirmClose() {
@@ -2757,6 +2792,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (typing) { var gb = $("goal-bars"); if (gb) gb.innerHTML = goalBarsHtml(single, d, n); }
     else $("sum-goals").innerHTML = single ? '<div class="chart" style="margin-bottom:12px"><h3>יעדים ל' + ymLabel(single) + '</h3><div class="fields" style="display:flex;gap:10px;flex-wrap:wrap"><div class="field"><label for="goal-deals">יעד עסקאות</label><input id="goal-deals" type="number" min="0" inputmode="numeric" value="' + (g.deals || "") + '"' + dis() + '></div><div class="field"><label for="goal-rev">יעד הכנסה (₪)</label><input id="goal-rev" type="number" min="0" inputmode="numeric" value="' + (g.revenue || "") + '"' + dis() + '></div><div class="field"><label for="goal-leads">יעד לידים</label><input id="goal-leads" type="number" min="0" inputmode="numeric" value="' + (g.leads || "") + '"' + dis() + '></div></div><div id="goal-bars">' + goalBarsHtml(single, d, n) + "</div></div>" : "";
     function tile(t, v, sub) { return '<div class="chart"><h3>' + t + '</h3><div style="font-size:26px;font-weight:700" class="num">' + v + '</div><div class="cap">' + (sub || "") + "</div></div>"; }
+    $("sum-loss").innerHTML = lossHtml(d.r);
     var two = 0, one = 0, oneOf2 = 0, seenF = {};
     d.won.forEach(function (c) { var k = famKey(c); if (seenF[k]) return; seenF[k] = 1; var m = famOf(c); if (m.filter(isWon).length > 1) two++; else { one++; if (m.length > 1) oneOf2++; } });
     $("sum-tiles").innerHTML = tile("לידים", d.leads, "") + tile("עסקאות שנסגרו", n, d.leads ? Math.round(n / d.leads * 100) + "% מהלידים" : "") + tile("שווי עסקאות", shekel(d.value), n ? "ממוצע " + shekel(Math.round(d.value / n)) + " לעסקה" : "") + tile("סגרו 2 אירועים", two, "לקוחות") + tile("סגרו אירוע אחד", one, oneOf2 ? "מתוכם " + oneOf2 + " שהתעניינו ב-2" : "לקוחות") + tile("שולם", shekel(d.paid), "") + tile("חוב פתוח", shekel(d.debt), d.debt ? "יתרה לגבייה" : "אין חוב") + tile("אירועים שהתקיימו", d.held, "") + tile("הוצאות פרסום", shekel(d.spend), d.spend && n ? "עלות לעסקה " + shekel(Math.round(d.spend / n)) : "") + (waData && waKey === waRange().join("|") ? tile("לחצו על וואטסאפ באתר", waData.wa_sessions || 0, "מתוך " + (waData.sessions || 0) + " ביקורים" + (waData.wa_sessions && d.spend ? " · עלות ללחיצה " + shekel(Math.round(d.spend / waData.wa_sessions)) : "")) : "");
@@ -3852,6 +3888,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     }
     else if (act === "cl-ok") confirmClose();
     else if (act === "cl-cancel") closeDlg(true);
+    else if (act === "ls-ok") confirmLoss();
     else if (act === "rf-status") { var rid = cid || openId; if (rid) { var st2 = b.dataset.st, part = { status: st2 }; if (st2 === "done") part.doneAt = new Date().toISOString(); patchRefund(rid, part); } }
     else if (act === "rf-sent") { var rid2 = cid || openId; if (rid2) { patchRefund(rid2, { requestedAt: new Date().toISOString() }); toast("סומן שנשלחה בקשת פירוט"); } }
     else if (act === "dg-copy") {
@@ -4061,6 +4098,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function setStatus2(id, value) {
     var cur = byId(state.clients, id); if (!cur || cur.status === value) return;
     if (value === "נסגרה עסקה") { requestClose(id, {}); return; }
+    if (value === "לא מעוניין" && canWrite) { requestLoss(id); return; }
     var d = { status: value };
     if (value === "מתלבט" && !cur.followUp) d.followUp = addDays(3);
     if (value === "לא פנינו") d.followUp = todayStr(); /* קופץ לעמדת הפולואפ היום */
