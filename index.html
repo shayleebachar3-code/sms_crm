@@ -5091,6 +5091,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   function agrFile(a, c) { return "הסכם_" + String((c && c.name) || "לקוח").replace(/[\\\/:*?"<>|]/g, "").trim().replace(/\s+/g, "_") + "_" + String(a.signed_at || "").slice(0, 10) + ".pdf"; }
   var agrSaving = {};
+  /* התראה קופצת: רק אחרי שווידאנו שההסכם חתום וששמירת ה-PDF הצליחה בפועל (שי-לי, 30.11.2026) */
+  function agrSignedPopup(a, c, where, fn) {
+    if (!a || a.status !== "signed" || !where) return;
+    var old = $("agr-pop"); if (old) old.remove();
+    var au = a.audit || {}, box = document.createElement("div"); box.id = "agr-pop";
+    box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px";
+    box.innerHTML = '<div role="alertdialog" aria-modal="true" style="background:var(--bg,#fff);color:inherit;border-radius:16px;max-width:420px;width:100%;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
+      '<div style="font-size:34px">✍️</div><h3 style="margin:6px 0">ההסכם נחתם ונשמר</h3>' +
+      '<div style="line-height:1.6;font-size:15px"><b>' + esc((c && c.name) || "לקוח") + '</b><br>נחתם: ' + esc(new Date(a.signed_at || Date.now()).toLocaleString("he-IL")) + (a.signer_name ? " · " + esc(a.signer_name) : "") +
+      (au.phone_match === true ? '<br><span class="chip good">טלפון החותם תואם לכרטיס ✓</span>' : au.phone_match === false ? '<br><span class="chip bad">⚠ הטלפון שהוקלד לא תואם לכרטיס</span>' : "") +
+      '<br>נשמר: ' + esc(where === "dir" ? folderPath("agr") + "/" + fn : "בהורדות של המחשב (" + fn + ")") + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' + (c ? '<button type="button" class="btn sm" data-pop-open="' + esc(c.id) + '">פתיחת כרטיס הלקוח</button>' : "") + '<button type="button" class="btn ghost sm" data-pop-close>אישור</button></div></div>';
+    document.body.appendChild(box);
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target, box = $("agr-pop"); if (!box) return;
+    var o = t.closest && t.closest("[data-pop-open]");
+    if (o) { var id = o.dataset.popOpen; box.remove(); openSheet(id); return; }
+    if ((t.closest && t.closest("[data-pop-close]")) || t === box) box.remove();
+  });
   async function agrSave(a, manual) {
     var c = byId(state.clients, a.client_id); if (agrSaving[a.id]) return; agrSaving[a.id] = true;
     try {
@@ -5098,6 +5118,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var fn = agrFile(a, c), blob = await agrPdf(a), where = await saveBlob(blob, fn, useDir, "agr");
       try { localStorage.setItem("sms_agr_" + a.id, "1"); } catch (e) {}
       toast("✓ ההסכם החתום של " + ((c && c.name) || "הלקוח") + " " + savedNote(where, "agr", fn));
+      if (!manual) agrSignedPopup(a, c, where, fn);
       try { if (c) await logAct(c.id, "pdf_generated", null, { file: fn, source: "agreement_pdf", saved_to: where === "dir" ? folderPath("agr") : "downloads", note: "הסכם חתום " + savedNote(where, "agr", fn) }); } catch (e) {}
     } catch (e) { if (manual) toast("שמירת ההסכם נכשלה: " + ((e && e.message) || "שגיאה")); }
     finally { delete agrSaving[a.id]; }
