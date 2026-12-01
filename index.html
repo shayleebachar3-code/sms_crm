@@ -482,6 +482,7 @@ html[data-area="home"] #pay-alert{display:none!important}
         <div class="field"><label for="l-date">תאריך האירוע</label><input id="l-date" type="date"><span id="l-date-info"></span></div>
         <div class="field"><label for="l-guests">מוזמנים</label><input id="l-guests" type="number" min="0" inputmode="numeric"></div>
         <div class="field"><label for="l-source">איך הגיע אליך? (חובה)</label><select id="l-source" required></select></div>
+        <div class="field" id="l-ptn-wrap" hidden><label for="l-ptn">איזה ספק הפנה? (חובה)</label><select id="l-ptn"></select></div>
         <div class="field"><label for="l-notes">מה ביקש</label><input id="l-notes" placeholder="מהטופס באתר או מהשיחה"></div>
       </div>
       <div id="l-cal" style="margin-top:12px"></div>
@@ -3042,6 +3043,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     /* a lead typed in by hand must say how it arrived; nothing is chosen for him (שי-לי, 01.12.2026). Leads from the website get their source automatically */
     sel.innerHTML = '<option value="" disabled selected>בחר מקור…</option>' + sourceNames().map(function (n) { return '<option>' + esc(n) + '</option>'; }).join("");
     if (cur) sel.value = cur;
+    lPtnSync();
+  }
+  /* new-lead form: "שיתופי פעולה" opens a list of the active partners to assign the lead to */
+  function lPtnSync() {
+    var wrap = $("l-ptn-wrap"), sel = $("l-ptn"), src = $("l-source"); if (!wrap || !sel || !src) return;
+    var on = src.value === PTN_SRC, cur = sel.value;
+    wrap.hidden = !on; sel.required = on;
+    if (!on) return;
+    sel.innerHTML = '<option value="" disabled selected>' + (ptnReady ? "בחר ספק…" : "רשימת הספקים נטענת…") + '</option>' +
+      state.partners.filter(function (p) { return p.active !== false; }).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join("") +
+      '<option value="__new">+ ספק חדש</option>';
+    if (cur) sel.value = cur;
   }
   /* ---- שיתופי פעולה: ספקים, שיוך לידים, תשלומים ודוח לספק ---- */
   var PTN_SRC = "שיתופי פעולה", PTN_SITE = "https://sms-website-v2.vercel.app/";
@@ -3055,7 +3068,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (r[0].error || r[1].error || r[2].error) { ptnReady = false; renderPartners(); return; }
       state.partners = r[0].data || []; state.prefs = r[1].data || []; state.pstmt = r[2].data || []; ptnReady = true;
     } catch (e) { ptnReady = false; }
-    renderPartners(); renderSheet(false);
+    renderPartners(); renderSheet(false); lPtnSync();
   }
   function ptnD(s) { var x = String(s || "").slice(0, 10).split("-"); return x.length === 3 ? Number(x[2]) + "." + Number(x[1]) + "." + x[0] : ""; }
   /* גמר חשבון ב-1 לחודש: מה שמשלמים ב-1 לחודש הקרוב = כל האירועים עד סוף החודש הנוכחי שעוד לא שולמו לספק */
@@ -3692,6 +3705,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   });
   document.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", function () { $(b.dataset.close).hidden = true; }); });
 
+  $("l-source").addEventListener("change", lPtnSync);
   $("client-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
     if (!canWrite) return;
@@ -3699,7 +3713,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var data = { name: $("l-name").value.trim(), phone: $("l-phone").value.trim(), email: $("l-email").value.trim(), eventType: $("l-type").value, eventDate: $("l-date").value, guests: Number($("l-guests").value) || 0, source: $("l-source").value, stage: "ליד חדש", offers: [], log: [], notes: $("l-notes").value.trim(), createdAt: new Date().toISOString() };
     if (!data.name) return;
     if (!data.source) { toast("בחר איך הליד הגיע אליך"); $("l-source").focus(); return; }
-    guard(async function () { await put("clients", id, data); f.reset(); f.hidden = true; $("l-date-info").innerHTML = ""; delete MC.form; delete MCSEL.form; renderFormCal(); toast("הליד נוסף"); });
+    var ptnPick = data.source === PTN_SRC ? $("l-ptn").value : "";
+    if (data.source === PTN_SRC && !ptnPick) { toast("בחר איזה ספק הפנה את הליד"); $("l-ptn").focus(); return; }
+    guard(async function () {
+      if (ptnPick === "__new") { var np = await ptnCreate(); if (!np) return; ptnPick = np.id; }
+      await put("clients", id, data);
+      /* assigned to the partner right away, like "שויך ידנית" in the card (שי-לי, 01.12.2026) */
+      if (ptnPick) { try { chk(await sb.from("partner_referrals").upsert({ client_id: id, partner_id: ptnPick, method: "manual" }, { onConflict: "client_id" })); await loadPartners(); } catch (x) { toast("הליד נוסף, אבל השיוך לספק נכשל. שייך אותו מהכרטיס"); } }
+      f.reset(); lPtnSync(); f.hidden = true; $("l-date-info").innerHTML = ""; delete MC.form; delete MCSEL.form; renderFormCal(); toast("הליד נוסף"); });
   });
   $("event-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
