@@ -4913,7 +4913,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       '<div class="field" style="margin-top:10px"><label for="q-text">ההודעה ללקוח (אפשר לערוך)</label><textarea id="q-text" data-quotetext rows="9"' + d + '>' + esc(q.text || "") + '</textarea></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><button class="btn sm" data-act="quote-share" data-qid="' + esc(q.id || "") + '"' + (busy || qSharing[q.id || "legacy"] ? " disabled" : "") + '>' + (qSharing[q.id || "legacy"] ? "מכין את הקובץ…" : "שליחת " + esc((QK[q.qk] || QK.max).label) + " בווטסאפ") + '</button><button class="btn ghost sm" data-act="quote-copy">העתקה</button>' +
       (link ? '<a class="btn ghost sm" href="' + link + '" target="_blank" rel="noopener">פתיחה בווטסאפ</a>' : '<span class="muted" style="font-size:13px">אין טלפון בכרטיס</span>') +
-      (q.sentAt ? '<span class="chip good">נשלחה ' + ago(q.sentAt) + '</span>' : '<button class="btn ghost sm" data-act="quote-sent"' + d + '>סימנתי כנשלחה</button>') + '<span class="muted" style="font-size:12.5px">"שליחת הצעה" שולח רק את קובץ ה-PDF של ההצעה האחרונה, בלי ההודעה. כל הצעה בהיסטוריה למטה נשלחת מהכפתור שלה. "פתיחה בווטסאפ" פותח את השיחה עם ההודעה בלבד</span></div></section>';
+      (q.sentAt ? '<span class="chip good">נשלחה ' + ago(q.sentAt) + '</span>' : '<button class="btn ghost sm" data-act="quote-sent"' + d + '>סימנתי כנשלחה</button>') + '<span class="muted" style="font-size:12.5px">"שליחת הצעה" פותח את השיחה עם הלקוח, ומצרפים בה את קובץ ה-PDF (בטלפון: חלון שיתוף עם הקובץ), בלי ההודעה. כל הצעה בהיסטוריה למטה נשלחת מהכפתור שלה. "פתיחה בווטסאפ" פותח את השיחה עם ההודעה בלבד</span></div></section>';
   };
   function quoteSteps(c) {
     var cur = kindFor(c), hist = quotesOf(c), d = dis();
@@ -5006,28 +5006,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     return b;
   }
   function qLabel(e) { return (QK[e.qk] || QK.max).label + " (" + (e.q.en || e.q.pkg || "") + (e.q.total ? ", " + shekel(e.q.total) : "") + ")"; }
-  /* WhatsApp on Windows scrambles Hebrew file names that come from the share window, so the shared copy gets the
-     client's name in English letters (the file saved in "חבילות קלוד" keeps its Hebrew name). שי-לי, 01.12.2026 */
-  var HE_LAT = { "ב": "b", "ג": "g", "ד": "d", "ז": "z", "ח": "ch", "ט": "t", "כ": "k", "ך": "ch", "ל": "l", "מ": "m", "ם": "m", "נ": "n", "ן": "n", "ס": "s", "פ": "p", "ף": "f", "צ": "tz", "ץ": "tz", "ק": "k", "ר": "r", "ש": "sh", "ת": "t" };
-  function heLatin(s) {
-    return String(s || "").split(/\s+/).map(function (w) {
-      var out = "", ch = w.split("");
-      ch.forEach(function (x, i) {
-        var first = i === 0, last = i === ch.length - 1, nx = ch[i + 1];
-        if (/[A-Za-z0-9]/.test(x)) out += x;
-        else if (x === "א" || x === "ע") out += first ? "a" : (last ? "a" : "");
-        else if (x === "ה") out += last ? "a" : "h";
-        else if (x === "ו") { if (nx === "ו") return; out += first || ch[i - 1] === "ו" ? "v" : (last ? "u" : "o"); }
-        else if (x === "י") { if (nx === "י") return; out += first || ch[i - 1] === "י" ? "y" : "i"; }
-        else if (HE_LAT[x]) out += HE_LAT[x];
-      });
-      return out ? out.charAt(0).toUpperCase() + out.slice(1) : "";
-    }).filter(Boolean).join("-");
-  }
-  function qShareName(e, cc) {
-    var nm = heLatin((cc || {}).name), sfx = e.qk === "final" ? "_Final" : e.qk === "rev" ? "_Updated" : "";
-    return (nm || "SMS-Drinks") + "_" + String(e.q.en || e.q.pkg || "Package").replace(/[^A-Za-z0-9]+/g, "") + sfx + ".pdf";
-  }
   async function logPkgSent(id, e, how) {
     if (!canWrite) return;
     var c = byId(state.clients, id); if (!c) return;
@@ -5046,9 +5024,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (!e) { toast("קודם מפיקים את ההצעה ואת קובץ ה-PDF"); return; }
     if (qSharing[e.key]) return;
     var w = waNum(c.phone); /* the button sends ONLY the file; the message goes separately with "פתיחה בווטסאפ" (שי-לי, 01.12.2026) */
-    if (!canShareFiles()) {
+    /* on the computer, WhatsApp scrambles Hebrew file names from the share window, so there the button opens the
+       client's chat directly and the saved file (Hebrew name, as before) is attached from "חבילות קלוד". On a phone: share sheet */
+    if (!canShareFiles() || !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
       /* no file sharing here: open the chat now (inside the click, so no popup block), then point to the file to attach */
-      if (!w) { toast("אין טלפון בכרטיס, ובדפדפן הזה אי אפשר לשתף קובץ. הוסף טלפון ונסה שוב"); return; }
+      if (!w) { toast("אין טלפון בכרטיס. הוסף טלפון ונסה שוב"); return; }
       window.open("https://wa.me/" + w, "_blank", "noopener");
       qSharing[e.key] = true; renderSheet(true);
       (async function () {
@@ -5074,7 +5054,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           else toast("הקובץ " + e.q.file + " לא נמצא בתיקייה, ואין טלפון בכרטיס");
           return;
         }
-        await navigator.share({ files: [new File([blob], qShareName(e, c), { type: "application/pdf" })] });
+        await navigator.share({ files: [new File([blob], e.q.file, { type: "application/pdf" })] });
         await logPkgSent(id, e, "share_sheet");
         toast("✓ נרשם בכרטיס: " + qLabel(e));
       } catch (x) {
