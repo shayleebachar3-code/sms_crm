@@ -4938,7 +4938,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   async function qPdfBlob(c, e) {
     if (qBlob[e.key]) return qBlob[e.key];
     var b = await qFromDir(e.q.file);
-    if (!b && e.latest) b = await makePdf(c, e.q);
+    if (!b && e.latest) {
+      b = await makePdf(c, e.q);
+      /* every package that leaves the system is kept in "חבילות קלוד" (שי-לי, 01.12.2026) */
+      if (dirHandle && await dirReady(false)) { try { await writeToDir(b, e.q.file, "quote"); } catch (x) {} }
+    }
     if (b) qBlob[e.key] = b;
     return b;
   }
@@ -4969,7 +4973,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       (async function () {
         try {
           var where = (await qFromDir(e.q.file)) ? "dir" : "";
-          if (!where && (qBlob[e.key] || e.latest)) { var b = await qPdfBlob(c, e); if (b) where = plainDownload(b, e.q.file); }
+          if (!where && (qBlob[e.key] || e.latest)) { var b = await qPdfBlob(c, e); if (b) where = (await qFromDir(e.q.file)) ? "dir" : await saveBlob(b, e.q.file, await dirReady(true), "quote"); }
           attachDlg(e, where);
           await logPkgSent(id, e, "wa_link_attach");
         } catch (x) { toast("ווטסאפ נפתח, אבל הכנת הקובץ נכשלה: " + ((x && x.message) || "שגיאה") + ". צרף את הקובץ " + e.q.file); }
