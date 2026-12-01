@@ -481,7 +481,7 @@ html[data-area="home"] #pay-alert{display:none!important}
           <select id="l-type"><option>חתונה</option><option>חינה</option><option>בר/בת מצווה</option><option>אירוע עסקי</option><option>אחר</option></select></div>
         <div class="field"><label for="l-date">תאריך האירוע</label><input id="l-date" type="date"><span id="l-date-info"></span></div>
         <div class="field"><label for="l-guests">מוזמנים</label><input id="l-guests" type="number" min="0" inputmode="numeric"></div>
-        <div class="field"><label for="l-source">מקור הגעה</label><select id="l-source"></select></div>
+        <div class="field"><label for="l-source">איך הגיע אליך? (חובה)</label><select id="l-source" required></select></div>
         <div class="field"><label for="l-notes">מה ביקש</label><input id="l-notes" placeholder="מהטופס באתר או מהשיחה"></div>
       </div>
       <div id="l-cal" style="margin-top:12px"></div>
@@ -3039,7 +3039,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   function renderFormSources() {
     var sel = $("l-source"), cur = sel.value;
-    sel.innerHTML = sourceNames().map(function (n) { return '<option>' + esc(n) + '</option>'; }).join("");
+    /* a lead typed in by hand must say how it arrived; nothing is chosen for him (שי-לי, 01.12.2026). Leads from the website get their source automatically */
+    sel.innerHTML = '<option value="" disabled selected>בחר מקור…</option>' + sourceNames().map(function (n) { return '<option>' + esc(n) + '</option>'; }).join("");
     if (cur) sel.value = cur;
   }
   /* ---- שיתופי פעולה: ספקים, שיוך לידים, תשלומים ודוח לספק ---- */
@@ -3697,6 +3698,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var f = ev.target, id = newId();
     var data = { name: $("l-name").value.trim(), phone: $("l-phone").value.trim(), email: $("l-email").value.trim(), eventType: $("l-type").value, eventDate: $("l-date").value, guests: Number($("l-guests").value) || 0, source: $("l-source").value, stage: "ליד חדש", offers: [], log: [], notes: $("l-notes").value.trim(), createdAt: new Date().toISOString() };
     if (!data.name) return;
+    if (!data.source) { toast("בחר איך הליד הגיע אליך"); $("l-source").focus(); return; }
     guard(async function () { await put("clients", id, data); f.reset(); f.hidden = true; $("l-date-info").innerHTML = ""; delete MC.form; delete MCSEL.form; renderFormCal(); toast("הליד נוסף"); });
   });
   $("event-form").addEventListener("submit", function (ev) {
