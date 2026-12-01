@@ -4759,7 +4759,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     quoting[id] = true; renderSheet(true);
     try {
       var q = packQuote(c, cq), blob = await makePdf(c, q);
-      qBlob[id] = { qid: q.id, blob: blob }; /* kept in memory so "שליחת החבילה בווטסאפ" shares this exact file */
+      qBlob[q.id] = blob; /* kept in memory so the WhatsApp button of THIS quote shares this exact file */
       var where = await saveBlob(blob, q.file, useDir, "quote");
       var d = { quote: q }; var keepV = lastOffered(c) || Number(c.value) || 0; if (keepV) d.value = keepV; /* debt follows the last SENT quote, not the last generated */
       d.quotes = quotesOf(c).filter(function (k) { return k.id !== "legacy"; }).concat([{ id: q.id, qk: q.qk, no: q.no, at: q.at, file: q.file, en: q.en, pkg: q.pkg, guests: q.guests, liters: q.liters, total: q.total, perGuest: q.perGuest, date: q.date, note: q.note || "", sentAt: "" }]);
@@ -4770,7 +4770,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (q.qk === "final") await stepAgentDone(id, c, q);
       /* right after producing: offer to send it now (a fresh click, so the share sheet is allowed to open) */
       xDlg('<h2>✓ ההצעה מוכנה ונשמרה</h2><div class="dlg-body"><div><b>' + esc(q.file) + '</b></div><div class="muted">' + esc(savedNote(where, "quote", q.file)) + '</div><div>לשלוח אותה עכשיו ללקוח?</div></div>' +
-        '<div class="form-actions" style="margin-top:0;flex-wrap:wrap"><button class="btn" data-act="quote-share" data-cid="' + esc(id) + '">שליחה ללקוח בווטסאפ</button><button class="btn ghost" data-act="x-close">לא עכשיו</button></div>');
+        '<div class="form-actions" style="margin-top:0;flex-wrap:wrap"><button class="btn" data-act="quote-share" data-cid="' + esc(id) + '" data-qid="' + esc(q.id) + '">שליחת ' + esc(QK[q.qk].label) + ' ללקוח בווטסאפ</button><button class="btn ghost" data-act="x-close">לא עכשיו</button></div>');
     } catch (e) { toast("הפקת ההצעה נכשלה: " + ((e && e.message) || "שגיאה")); }
     finally { delete quoting[id]; renderSheet(true); }
   }
@@ -4852,9 +4852,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var w = waNum(c.phone), link = w ? "https://wa.me/" + w + "?text=" + encodeURIComponent(q.text || "") : "";
     return h + (benStale ? '<div class="av-banner bad">המתנה השתנתה מאז שהקובץ הופק. להפיק מחדש ולשלוח ללקוח.</div>' : "") + (stale ? '<div class="av-banner warn">ההצעה האחרונה שהופקה: ' + shekel(q.total) + ' (' + esc(q.en) + '). לפי הנתונים הנוכחיים החישוב הוא ' + shekel(cq.total) + '. להפיק מחדש כדי לעדכן.</div>' : '<div class="av-banner">הכרטיס מסונכרן להצעה האחרונה: <b>' + esc(q.en) + '</b> · ' + shekel(q.total) + ' · קובץ: ' + esc(q.file) + '</div>') +
       '<div class="field" style="margin-top:10px"><label for="q-text">ההודעה ללקוח (אפשר לערוך)</label><textarea id="q-text" data-quotetext rows="9"' + d + '>' + esc(q.text || "") + '</textarea></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><button class="btn sm" data-act="quote-share"' + (busy || qSharing[c.id] ? " disabled" : "") + '>' + (qSharing[c.id] ? "מכין את הקובץ…" : "שליחת החבילה בווטסאפ") + '</button><button class="btn ghost sm" data-act="quote-copy">העתקה</button>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><button class="btn sm" data-act="quote-share" data-qid="' + esc(q.id || "") + '"' + (busy || qSharing[q.id || "legacy"] ? " disabled" : "") + '>' + (qSharing[q.id || "legacy"] ? "מכין את הקובץ…" : "שליחת " + esc((QK[q.qk] || QK.max).label) + " בווטסאפ") + '</button><button class="btn ghost sm" data-act="quote-copy">העתקה</button>' +
       (link ? '<a class="btn ghost sm" href="' + link + '" target="_blank" rel="noopener">פתיחה בווטסאפ</a>' : '<span class="muted" style="font-size:13px">אין טלפון בכרטיס</span>') +
-      (q.sentAt ? '<span class="chip good">נשלחה ' + ago(q.sentAt) + '</span>' : '<button class="btn ghost sm" data-act="quote-sent"' + d + '>סימנתי כנשלחה</button>') + '<span class="muted" style="font-size:12.5px">"שליחת החבילה" פותח חלון שיתוף עם קובץ ה-PDF וההודעה. "פתיחה בווטסאפ" פותח רק את ההודעה, ואת הקובץ מצרפים ידנית</span></div></section>';
+      (q.sentAt ? '<span class="chip good">נשלחה ' + ago(q.sentAt) + '</span>' : '<button class="btn ghost sm" data-act="quote-sent"' + d + '>סימנתי כנשלחה</button>') + '<span class="muted" style="font-size:12.5px">"שליחת הצעה" שולח את קובץ ה-PDF של ההצעה האחרונה עם ההודעה. כל הצעה בהיסטוריה למטה נשלחת מהכפתור שלה. "פתיחה בווטסאפ" פותח רק את ההודעה, ואת הקובץ מצרפים ידנית</span></div></section>';
   };
   function quoteSteps(c) {
     var cur = kindFor(c), hist = quotesOf(c), d = dis();
@@ -4870,7 +4870,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     return '<section class="sec"><h3>היסטוריית הצעות <small>' + hist.length + ' הצעות הופקו ללקוח</small></h3><div style="overflow-x:auto"><table class="qtab"><thead><tr><th>#</th><th>סוג</th><th>הופקה</th><th>אורחים</th><th>חבילה</th><th>סכום</th><th>קובץ</th><th>נשלחה</th></tr></thead><tbody>' +
       hist.slice().reverse().map(function (k) {
         var dt = k.at ? new Date(k.at) : null;
-        return '<tr><td class="num">' + (k.no || "") + '</td><td>' + esc((QK[k.qk] || QK.max).short) + '</td><td class="num">' + (dt ? esc(fmtDate(k.at.slice(0, 10))) + " " + String(dt.getHours()).padStart(2, "0") + ":" + String(dt.getMinutes()).padStart(2, "0") : "") + '</td><td class="num">' + (k.guests || "") + '</td><td>' + esc(k.en || k.pkg || "") + '</td><td class="num">' + shekel(k.total) + '</td><td style="font-size:12px">' + esc(k.file || "") + '</td><td>' +
+        return '<tr><td class="num">' + (k.no || "") + '</td><td style="white-space:nowrap">' + esc((QK[k.qk] || QK.max).short) +
+          (k.file ? ' <button class="btn ghost sm" data-act="quote-share" data-qid="' + esc(k.id || "legacy") + '"' + (qSharing[k.id || "legacy"] ? " disabled" : "") + '>' + (qSharing[k.id || "legacy"] ? "מכין…" : "שליחה בווטסאפ") + '</button>' : "") + '</td><td class="num">' + (dt ? esc(fmtDate(k.at.slice(0, 10))) + " " + String(dt.getHours()).padStart(2, "0") + ":" + String(dt.getMinutes()).padStart(2, "0") : "") + '</td><td class="num">' + (k.guests || "") + '</td><td>' + esc(k.en || k.pkg || "") + '</td><td class="num">' + shekel(k.total) + '</td><td style="font-size:12px">' + esc(k.file || "") + '</td><td>' +
           (k.sentAt ? '<span class="chip good">' + esc(fmtDate(k.sentAt.slice(0, 10))) + '</span>' : '<button class="btn ghost sm" data-act="quote-sent" data-qid="' + esc(k.id) + '"' + d + '>סימנתי כנשלחה</button>') + '</td></tr>';
       }).join("") + '</tbody></table></div></section>';
   }
@@ -4901,66 +4902,102 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   document.addEventListener("click", function (e) {
     var pd = e.target.closest && e.target.closest("[data-act=pick-dir]"); if (pd) { e.stopImmediatePropagation(); pickDir(); return; }
     var b = e.target.closest && e.target.closest("[data-act=quote-start]"); if (b) { e.stopImmediatePropagation(); if (openId) genQuote(openId); }
-    var sh = e.target.closest && e.target.closest("[data-act=quote-share]"); if (sh) { e.stopImmediatePropagation(); var sid = sh.dataset.cid || openId; if (sh.closest("#xbox")) xClose(); if (sid) shareQuote(sid); }
+    var sh = e.target.closest && e.target.closest("[data-act=quote-share]"); if (sh) { e.stopImmediatePropagation(); var sid = sh.dataset.cid || openId; if (sh.closest("#xbox")) xClose(); if (sid) shareQuote(sid, sh.dataset.qid || ""); }
   }, true);
 
-  /* ---- send the package PDF to the client on WhatsApp (שי-לי, 01.12.2026) ----
+  /* ---- send a quote PDF to the client on WhatsApp (שי-לי, 01.12.2026) ----
+     Each of the 3 quotes (max / rev / final, and every re-issue) has its own button and sends ITS OWN file.
      Web Share with the file (phone + Windows share sheet → WhatsApp). Where files can't be shared:
-     open wa.me with the message, save the PDF, and tell him which file to attach. Never sends by itself. */
+     open wa.me with the message and tell him which file to attach. Never sends by itself. */
   var qBlob = {}, qSharing = {};
-  function qShareText(c, q) {
-    var ta = $("q-text"), t = String((ta && ta.value) || q.text || "").trim();
-    return t.replace(/(^|\n)שי, ש\.מ\.ש משקאות\s*$/, "$1שי-לי, ש.מ.ש משקאות");
+  function qShareEntry(c, qid) {
+    var cur = c.quote && c.quote.kind === "custom" ? c.quote : null, hist = quotesOf(c);
+    var latest = !!cur && (!qid || qid === cur.id || qid === "legacy");
+    var ent = latest ? Object.assign({}, hist.find(function (k) { return k.id === cur.id; }) || {}, cur) : hist.find(function (k) { return k.id === qid; });
+    if (!ent || !ent.file) return null;
+    return { q: ent, latest: latest, key: ent.id || "legacy", qk: ent.qk || "max" };
+  }
+  function qKindName(qk) { return qk === "final" ? "הצעת המחיר הסופית" : qk === "rev" ? "הצעת המחיר המעודכנת" : "הצעת המחיר"; }
+  function qShareText(c, e) {
+    if (e.latest) {
+      var ta = $("q-text"), t = String((ta && ta.value) || e.q.text || "").trim();
+      if (t) return t.replace(/(^|\n)שי, ש\.מ\.ש משקאות\s*$/, "$1שי-לי, ש.מ.ש משקאות");
+    }
+    var q = e.q, first = String(c.name || "").split(" ")[0] || "";
+    return ["שלום " + first + ",", "מצרף שוב את " + qKindName(e.qk) + (q.date ? " לאירוע ב-" + DOT(q.date) : "") + ": חבילת " + (q.en || q.pkg || "") + (q.guests ? " ל-" + q.guests + " אורחים" : "") + ".",
+      "יש שאלה? פשוט משיבים לנו כאן.", "שי-לי, ש.מ.ש משקאות"].join("\n");
   }
   function canShareFiles() {
     try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [new File(["x"], "t.pdf", { type: "application/pdf" })] })); } catch (e) { return false; }
   }
-  async function qPdfBlob(c, q) {
-    var k = qBlob[c.id]; if (k && k.qid === q.id) return k.blob;
-    var blob = await makePdf(c, q); qBlob[c.id] = { qid: q.id, blob: blob }; return blob;
+  async function qFromDir(file) {
+    if (!dirHandle || !(await dirReady(false))) return null;
+    try { var dh = await dirHandle.getDirectoryHandle(FOLDERS.quote); return await (await dh.getFileHandle(file)).getFile(); } catch (e) { return null; }
   }
-  async function logPkgSent(id, q, how) {
+  /* the exact file of THIS quote: made in this session → saved in the folder → rebuilt (latest quote only) */
+  async function qPdfBlob(c, e) {
+    if (qBlob[e.key]) return qBlob[e.key];
+    var b = await qFromDir(e.q.file);
+    if (!b && e.latest) b = await makePdf(c, e.q);
+    if (b) qBlob[e.key] = b;
+    return b;
+  }
+  function qLabel(e) { return (QK[e.qk] || QK.max).label + " (" + (e.q.en || e.q.pkg || "") + (e.q.total ? ", " + shekel(e.q.total) : "") + ")"; }
+  async function logPkgSent(id, e, how) {
     if (!canWrite) return;
     var c = byId(state.clients, id); if (!c) return;
+    var what = "נשלחה בווטסאפ " + qLabel(e);
     try {
-      await patch("clients", id, { log: (c.log || []).concat([{ id: newId(), at: new Date().toISOString(), type: "ווטסאפ", text: "נשלחה החבילה בווטסאפ" }]) });
-      await logAct(id, "message_sent", "whatsapp_business", { source: "quote_share", how: how, file: q.file, total: q.total, note: "נשלחה החבילה בווטסאפ (" + q.file + ")" });
-    } catch (e) {}
+      await patch("clients", id, { log: (c.log || []).concat([{ id: newId(), at: new Date().toISOString(), type: "ווטסאפ", text: what }]) });
+      await logAct(id, "message_sent", "whatsapp_business", { source: "quote_share", how: how, quote_id: e.key, quote_kind: e.qk, quote_no: e.q.no, file: e.q.file, total: e.q.total, package: e.q.en, note: what + " · " + e.q.file });
+    } catch (x) {}
   }
-  function shareQuote(id) {
-    var c = byId(state.clients, id), q = c && c.quote && c.quote.kind === "custom" ? c.quote : null;
-    if (!q || qSharing[id]) { if (!q) toast("קודם מפיקים את ההצעה ואת קובץ ה-PDF"); return; }
-    var txt = qShareText(c, q), w = waNum(c.phone);
+  function attachDlg(e, where) {
+    xDlg('<h2>📎 נשאר לצרף את הקובץ</h2><div class="dlg-body"><div>ווטסאפ נפתח עם ההודעה ללקוח על <b>' + esc(qLabel(e)) + '</b>. בשיחה לוחצים על סמל המהדק ומצרפים את הקובץ:</div><div><b>' + esc(e.q.file) + '</b></div><div class="muted">' +
+      (where === "dir" ? "נמצא בתיקייה " + esc(folderPath("quote")) : where === "download" ? "ירד עכשיו לתיקיית ההורדות" : "לא מצאתי אותו בתיקייה במחשב הזה. מצרפים אותו מהמקום שבו נשמר כשהופק") + '</div></div><div class="form-actions" style="margin-top:0"><button class="btn" data-act="x-close">הבנתי</button></div>');
+  }
+  function shareQuote(id, qid) {
+    var c = byId(state.clients, id), e = c && qShareEntry(c, qid);
+    if (!e) { toast("קודם מפיקים את ההצעה ואת קובץ ה-PDF"); return; }
+    if (qSharing[e.key]) return;
+    var txt = qShareText(c, e), w = waNum(c.phone);
     if (!canShareFiles()) {
-      /* no file sharing here: open the chat now (inside the click, so no popup block), then save the file to attach */
+      /* no file sharing here: open the chat now (inside the click, so no popup block), then point to the file to attach */
       if (!w) { toast("אין טלפון בכרטיס, ובדפדפן הזה אי אפשר לשתף קובץ. הוסף טלפון ונסה שוב"); return; }
       window.open("https://wa.me/" + w + "?text=" + encodeURIComponent(txt), "_blank", "noopener");
-      qSharing[id] = true; renderSheet(true);
+      qSharing[e.key] = true; renderSheet(true);
       (async function () {
         try {
-          var blob = await qPdfBlob(c, q), where = (dirHandle && await dirReady(false)) ? await writeToDir(blob, q.file, "quote").catch(function () { return plainDownload(blob, q.file); }) : plainDownload(blob, q.file);
-          xDlg('<h2>📎 נשאר לצרף את הקובץ</h2><div class="dlg-body"><div>ווטסאפ נפתח עם ההודעה ללקוח. בשיחה לוחצים על סמל המהדק ומצרפים את הקובץ:</div><div><b>' + esc(q.file) + '</b></div><div class="muted">' + (where === "dir" ? "נמצא בתיקייה " + esc(folderPath("quote")) : "נמצא בתיקיית ההורדות") + '</div></div><div class="form-actions" style="margin-top:0"><button class="btn" data-act="x-close">הבנתי</button></div>');
-          await logPkgSent(id, q, "wa_link_attach");
-        } catch (e) { toast("ווטסאפ נפתח, אבל שמירת הקובץ נכשלה: " + ((e && e.message) || "שגיאה") + ". אפשר להפיק שוב ולצרף"); }
-        finally { delete qSharing[id]; renderSheet(true); }
+          var where = (await qFromDir(e.q.file)) ? "dir" : "";
+          if (!where && (qBlob[e.key] || e.latest)) { var b = await qPdfBlob(c, e); if (b) where = plainDownload(b, e.q.file); }
+          attachDlg(e, where);
+          await logPkgSent(id, e, "wa_link_attach");
+        } catch (x) { toast("ווטסאפ נפתח, אבל הכנת הקובץ נכשלה: " + ((x && x.message) || "שגיאה") + ". צרף את הקובץ " + e.q.file); }
+        finally { delete qSharing[e.key]; renderSheet(true); }
       })();
       return;
     }
-    try { navigator.clipboard.writeText(txt).catch(function () {}); } catch (e) {}
-    var cached = qBlob[id] && qBlob[id].qid === q.id;
-    if (!cached) { qSharing[id] = true; renderSheet(true); }
+    try { navigator.clipboard.writeText(txt).catch(function () {}); } catch (x) {}
+    var cached = !!qBlob[e.key];
+    if (!cached) { qSharing[e.key] = true; renderSheet(true); }
     (async function () {
       try {
-        var blob = await qPdfBlob(c, q), file = new File([blob], q.file, { type: "application/pdf" });
-        if (!cached) { delete qSharing[id]; renderSheet(true); }
-        await navigator.share({ files: [file], text: txt });
-        await logPkgSent(id, q, "share_sheet");
-        toast("✓ נרשם בכרטיס. אם ההודעה לא הופיעה ליד הקובץ, היא מועתקת: הדבק אותה בשיחה");
-      } catch (e) {
-        if (e && e.name === "AbortError") return; /* he closed the share sheet */
-        if (e && e.name === "NotAllowedError") { toast("הקובץ מוכן. לחץ שוב על \"שליחת החבילה בווטסאפ\""); return; }
-        toast("השליחה נכשלה: " + ((e && e.message) || "שגיאה"));
-      } finally { if (qSharing[id]) { delete qSharing[id]; renderSheet(true); } }
+        var blob = await qPdfBlob(c, e);
+        if (!cached) { delete qSharing[e.key]; renderSheet(true); }
+        if (!blob) {
+          /* an older quote whose file isn't reachable from here: open the chat and say which file to attach */
+          if (w) { window.open("https://wa.me/" + w + "?text=" + encodeURIComponent(txt), "_blank", "noopener"); attachDlg(e, ""); await logPkgSent(id, e, "wa_link_attach"); }
+          else toast("הקובץ " + e.q.file + " לא נמצא בתיקייה, ואין טלפון בכרטיס");
+          return;
+        }
+        await navigator.share({ files: [new File([blob], e.q.file, { type: "application/pdf" })], text: txt });
+        await logPkgSent(id, e, "share_sheet");
+        toast("✓ נרשם בכרטיס: " + qLabel(e) + ". אם ההודעה לא הופיעה ליד הקובץ, היא מועתקת: הדבק אותה בשיחה");
+      } catch (x) {
+        if (x && x.name === "AbortError") return; /* he closed the share sheet */
+        if (x && x.name === "NotAllowedError") { toast("הקובץ מוכן. לחץ שוב על כפתור השליחה"); return; }
+        toast("השליחה נכשלה: " + ((x && x.message) || "שגיאה"));
+      } finally { if (qSharing[e.key]) { delete qSharing[e.key]; renderSheet(true); } }
     })();
   }
 
