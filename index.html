@@ -1341,6 +1341,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     out.unshift([list[0][0], q - used]);
     return out;
   }
+  /* שינויים נפרדים לכל חבילה (שי-לי, 02.12.2026): השינויים של החבילה שנבחרה נשמרים בשדות הרגילים (adds, qover, swaps, lineOrder).
+     כשעוברים לחבילה אחרת, השינויים של הקודמת נשמרים ב-bar.per[שם החבילה], ושל החדשה נטענים משם (או הרכב רגיל אם אין). */
+  var PKG_MODS = ["adds", "qover", "swaps", "lineOrder"];
+  function hasPkgMods(m) { return !!(m && (((m.adds || []).length) || Object.keys(m.qover || {}).length || Object.keys(m.swaps || {}).length)); }
+  function switchPkgBar(bar, to) {
+    var b = Object.assign({}, bar || {}), from = b.pkg || "";
+    if (from === to) return b;
+    var per = Object.assign({}, b.per || {});
+    if (from) {
+      var cur = {}; PKG_MODS.forEach(function (k) { if (b[k] !== undefined) cur[k] = b[k]; });
+      if (hasPkgMods(cur)) per[from] = cur; else delete per[from];
+      PKG_MODS.forEach(function (k) { delete b[k]; });
+      var nx = to ? per[to] : null;
+      if (nx) { PKG_MODS.forEach(function (k) { if (nx[k] !== undefined) b[k] = nx[k]; }); delete per[to]; }
+    }
+    b.per = per; b.pkg = to; return b;
+  }
   function patchBar(id, part) {
     var c = byId(state.clients, id); if (!c || !canWrite) return;
     var nb = Object.assign({}, c.bar || {}, part);
@@ -3805,7 +3822,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       patchRefund(openId, rp);
     }
     if (openId && t.dataset.bar) { var bp = {}; bp[t.dataset.bar] = t.type === "checkbox" ? t.checked : t.value; patchBar(openId, bp); }
-    if (openId && t.name === "bar-pkg") patchBar(openId, { pkg: t.value });
+    if (openId && t.name === "bar-pkg") { var pkc = byId(state.clients, openId); if (pkc && canWrite) { var nbk = switchPkgBar(pkc.bar, t.value); guard(async function () { await patch("clients", openId, { bar: nbk }); renderSheet(true); }); } }
     if (openId && t.dataset.pkgnote) { var pc2 = byId(state.clients, openId); if (pc2) { var pn = Object.assign({}, (pc2.bar || {}).pkgNotes || {}); pn[t.dataset.pkgnote] = t.value.trim(); patchBar(openId, { pkgNotes: pn }); } }
     if (t.name === "cl-pay") { var am0 = $("cl-amount"); if (am0) delete am0.dataset.touched; updateCloseUI(); }
     if (t.id === "m-lead") renderMessages();
@@ -3903,6 +3920,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var tmp = keys[ix]; keys[ix] = keys[to]; keys[to] = tmp;
       patchBar(openId, { lineOrder: keys });
     }
+    else if (act === "pkg-reset" && openId && canWrite) { if (!confirm("לאפס את החבילה הזו להרכב הרגיל? כל השינויים שעשית בה יימחקו. שאר החבילות לא ישתנו.")) return; patchBar(openId, { adds: [], qover: {}, swaps: {}, lineOrder: [] }); toast("החבילה אופסה להרכב הרגיל"); }
     else if (act === "add-open" && openId) { swForm[openId] = { mode: "add" }; renderSheet(true); var swc = $("sw-name"); if (swc) swc.focus(); }
     else if (act === "sw-cancel" && openId) { delete swForm[openId]; renderSheet(true); }
     else if (act === "sw-undo" && openId) { var cu = byId(state.clients, openId), sw0 = Object.assign({}, (cu.bar || {}).swaps || {}); delete sw0[b.dataset.n]; patchBar(openId, { swaps: sw0 }); }
@@ -4687,9 +4705,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var tier = tierFor(b, res), lines = buildLines(tier, res, b), p = priceOf(lines), g = res.g;
     /* עמוד ההשוואה: חבילת הזוג לפי החישוב המותאם; שאר החבילות בהרכב הרגיל שלהן, בלי התוספות, ההורדות וההחלפות של הזוג (באג: התוספות נכנסו לכל החבילות) */
     var bBase = Object.assign({}, b, { adds: [], qover: {}, swaps: {} });
-    var alts = TIERS.map(function (t) { var pp = t === tier ? p : priceOf(buildLines(t, res, bBase)); return { tier: t, en: BPK[t].en, he: BPK[t].he, desc: BPK[t].desc, total: pp.total, perGuest: Math.round(pp.total / g * 10) / 10, liters: pp.liters }; });
+    var alts = TIERS.map(function (t) { var pm = (b.per || {})[t], pp = t === tier ? p : priceOf(buildLines(t, res, hasPkgMods(pm) ? Object.assign({}, bBase, pm) : bBase)); return { tier: t, en: BPK[t].en, he: BPK[t].he, desc: BPK[t].desc, total: pp.total, perGuest: Math.round(pp.total / g * 10) / 10, liters: pp.liters, custom: t === tier ? hasPkgMods(b) : hasPkgMods(pm) }; });
     /* שומר קבוע (שי-לי, 02.12.2026): בעמוד ההשוואה חבילה יקרה יותר לא יכולה לצאת זולה מחבילה פשוטה ממנה */
-    var altsBad = alts.some(function (a, i) { return i > 0 && a.total <= alts[i - 1].total; });
+    /* בודקים רק חבילות בהרכב הרגיל: חבילה עם שינויים שלך יכולה בצדק לצאת יקרה או זולה יותר */
+    var plain = alts.filter(function (a) { return !a.custom; }), altsBad = plain.some(function (a, i) { return i > 0 && a.total <= plain[i - 1].total; });
     return { tier: tier, en: BPK[tier].en, he: BPK[tier].he, g: g, res: res, lines: lines, cost: p.cost, liters: p.liters, total: p.total, perGuest: Math.round(p.total / g * 10) / 10, profit: profit(), alts: alts, altsBad: altsBad, b: b, cc: cc };
   }
   var DOT = function (d) { return d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : ""; };
@@ -4921,7 +4940,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var stale = q && (q.total !== cq.total || q.pkg !== cq.tier || benStale);
     h += '<div class="muted" style="font-size:13px;margin-bottom:8px">חבילה לפי האפיון: <b>' + esc(cq.en) + '</b> (' + (b.pkg ? "נבחרה בתיבת החבילה למעלה" : b.budget && b.budget !== "na" ? "נגזרה מהתקציב המשוער" : "ברירת מחדל Supreme") + '). מוצרים לפי הדירוג, ההסרות והאפיון.</div>' +
       '<div style="overflow-x:auto"><table class="qtab"><thead><tr><th>מוצר</th><th>כמות</th><th>עלות ליחידה</th><th>עלות</th><th></th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
-      '<div style="margin:4px 0 8px"><button class="btn ghost sm" data-act="add-open"' + d + '>+ הוספת מוצר (גם שאינו ברשימה)</button> <span class="muted" style="font-size:12.5px">להסרה: כמות 0. להחלפה: כפתור "החלפה" בשורה (שם, מחיר קנייה וגודל, והשאר מחושב לבד)</span></div>' + swapFormHtml(c) +
+      '<div style="margin:4px 0 8px"><button class="btn ghost sm" data-act="add-open"' + d + '>+ הוספת מוצר (גם שאינו ברשימה)</button> ' + (hasPkgMods(cq.b) ? '<button class="btn ghost sm" data-act="pkg-reset"' + d + '>איפוס החבילה להרכב הרגיל</button>' : "") + ' <span class="muted" style="font-size:12.5px">להסרה: כמות 0. להחלפה: כפתור "החלפה" בשורה (שם, מחיר קנייה וגודל, והשאר מחושב לבד)</span></div>' + swapFormHtml(c) +
       '<dl class="kv"><dt>אלכוהול</dt><dd class="num">' + cq.liters + ' ליטר (ליטר על כל ' + Math.round(cq.g / cq.liters * 10) / 10 + ' אורחים)</dd>' +
       '<dt>עלות מוצרים</dt><dd class="num">' + shekel(cq.cost) + '</dd>' +
       '<dt>הרווח שלך בחבילה</dt><dd><input type="number" step="1" min="0" style="width:100px" data-profit value="' + cq.profit + '"' + d + '> <span class="muted" style="font-size:12.5px">קבוע לכל חבילה, בלי קשר למוצרים. המחיר = עלות + רווח</span></dd>' +
@@ -5457,7 +5476,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   var rsvpBusy = {};
   function rsvpPlan(c, f) {
     var a = f.answers || {}, g = Number(a.guests) || 0, b = barOf(c), tier = a.tier && BPK[a.tier] ? a.tier : (b.pkg || (f.snapshot || {}).tier || "");
-    var nb = Object.assign({}, c.bar || {}, { qover: {} }); if (tier) nb.pkg = tier;
+    var nb = Object.assign({}, tier && tier !== b.pkg ? switchPkgBar(c.bar, tier) : (c.bar || {}), { qover: {} }); if (tier) nb.pkg = tier;
     /* product swaps (from the form or approved from the free text) use the normal swap engine: price, liters and credit follow the new product */
     var sw = rsvpSwaps(c, f); if (Object.keys(sw).length) { nb.swaps = Object.assign({}, nb.swaps || {}); Object.keys(sw).forEach(function (k) { var it = invItem(sw[k]); nb.swaps[k] = { name: it.key, cost: it.cost, size: it.size, credit: it.credit }; }); }
     /* the end time from the form: until 3 a.m. lowers the ratio by half a guest per liter */
