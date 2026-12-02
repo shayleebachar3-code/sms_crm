@@ -2848,8 +2848,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var calcSeen = Math.max(sec.budgetPanel || 0, sec.build || 0);
     var steps = [["ביקורים באתר", S], ["גללו לפחות 50%", sc["50"] || 0], ["ראו את המחשבון", calcSeen], ["התחילו להשתמש במחשבון", act.calc_start || 0], ["הגיעו לאזור הטופס", sec.contact || 0], ["התחילו למלא את הטופס", act.form_start || 0], ["השאירו פרטים", act.lead || 0], ["לחצו על וואטסאפ", act.wa || 0], ["סה״כ פנו אליך (טופס או וואטסאפ)", contacted]];
     $("web-funnel").innerHTML = steps.map(function (x) { return webBar(x[0], x[1], S); }).join("") + '<div class="sub">עברו מהמחשבון לטופס: ' + (act.calc_lead || 0) + '. מי שגם מילא טופס וגם לחץ על וואטסאפ נספר פעם אחת בסה״כ.</div>';
-    var ex = d.exit || {}, exk = Object.keys(ex).sort(function (a, b) { return ex[b] - ex[a]; }), exT = exk.reduce(function (t, k) { return t + ex[k]; }, 0);
-    $("web-exit").innerHTML = exk.length ? exk.map(function (k) { return webBar(SEC_L[k] || k, ex[k], exT, k === exk[0] ? "var(--bad)" : ""); }).join("") : '<div class="sub">אין נתונים</div>';
+    var ex0 = d.exit || {}, ex = {}, exT = 0;
+    /* a few site sections share one label (budgetPanel + build = המחשבון): add them up so each label shows once */
+    Object.keys(ex0).forEach(function (k) { var lb = SEC_L[k] || k; ex[lb] = (ex[lb] || 0) + ex0[k]; exT += ex0[k]; });
+    var exk = Object.keys(ex).sort(function (a, b) { return ex[b] - ex[a]; });
+    $("web-exit").innerHTML = exk.length ? exk.map(function (lb) { return webBar(lb, ex[lb], exT, lb === exk[0] ? "var(--bad)" : ""); }).join("") : '<div class="sub">אין נתונים</div>';
     $("web-scroll").innerHTML = ["25", "50", "75", "100"].map(function (m) { return webBar("גללו עד " + m + "% מהעמוד", sc[m] || 0, S); }).join("");
     var fl = d.fields || {}, fk = ["name", "phone", "email", "notes", "consent", "sendBtn"].filter(function (k) { return fl[k] != null; });
     $("web-fields").innerHTML = fk.length ? fk.map(function (k) { return webBar(FLD_L[k] || k, fl[k], fl[fk[0]] || 1); }).join("") + '<div class="sub">מי שנעצר בשדה מסוים ולא המשיך לשדה הבא, שם הטופס מאבד אותו.</div>' : '<div class="sub">אין עדיין מי שהתחיל למלא</div>';
