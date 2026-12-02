@@ -3912,7 +3912,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var nm = ($("sw-name").value || "").trim(), cost = Number($("sw-cost").value), sz = Number($("sw-size").value) || 1, cr = Number($("sw-cr").value) || 0;
       if (!nm) { toast("הזינו שם מוצר"); return; } if (!(cost > 0)) { toast("הזינו מחיר קנייה ליחידה"); return; }
       var bar0 = cs.bar || {}, part = {}, ent = { cost: cost, size: sz, credit: cr || 0 };
-      if (f.mode === "add") { var qn = Math.max(1, Math.round(Number($("sw-qty").value)) || 1); part.adds = (bar0.adds || []).concat([{ id: Math.random().toString(36).slice(2, 8), name: nm, cost: cost, size: sz, cat: $("sw-cat").value, qty: qn, credit: cr || 0 }]); }
+      if (f.mode === "add") { var tsel = $("sw-cat").value; if (!tsel) { toast("בחרו סוג מוצר: אלכוהול לפי סוג, או משקה נלווה"); return; } var qn = Math.max(1, Math.round(Number($("sw-qty").value)) || 1); part.adds = (bar0.adds || []).concat([{ id: Math.random().toString(36).slice(2, 8), name: nm, cost: cost, size: sz, cat: tsel, typed: true, qty: qn, credit: cr || 0 }]); }
       else { part.swaps = Object.assign({}, bar0.swaps || {}); part.swaps[f.key] = { name: nm, cost: cost, size: sz, credit: cr || 0 }; }
       delete swForm[openId];
       guard(async function () {
@@ -4588,12 +4588,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       juiceC: ex.indexOf("cr") < 0 ? jc : 0, juiceR: ex.indexOf("ra") < 0 ? jc : 0, juice: jc };
   };
 
+  /* סוג מוצר בתוספת (שי-לי, 01.12.2026): קובע איפה הוא בקובץ ואם נספר בליטרים. m = משקה נלווה, לא נספר */
+  var ADD_CATS = ["v", "w", "a", "g", "t", "f", "x", "m"];
+  var ADD_TYPES = [["v", "וודקה"], ["w", "וויסקי"], ["a", "ערק"], ["g", "ג'ין"], ["t", "טקילה"], ["f", "וודקה בטעמים"], ["x", "ליקר או אלכוהול אחר"], ["m", "משקה נלווה (מיקסר, מיץ, סודה, אנרגיה): לא נספר כאלכוהול"]];
+  function addTypeOpts(sel) { return '<option value="">בחרו סוג מוצר</option>' + ADD_TYPES.map(function (o) { return '<option value="' + o[0] + '"' + (sel === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join(""); }
   /* ---- custom basket: lines, price ---- */
   /* סדר השורות בהצעה (שי-לי, 01.12.2026): מוצר שנוסף ידנית נכנס ליד הקטגוריה שלו (וודקה ליד וודקה),
      ואפשר להזיז שורות בחיצים. משנה רק את הסדר בטבלה ובקובץ, לא כמויות ולא מחירים. */
   var LINE_GRP = ["v", "w", "a", "g", "t", "f", "c", "m", "x"];
   function lineGroup(l) {
-    if (l.key && String(l.key).charAt(0) !== "+") return l.cat;
+    if ((l.key && String(l.key).charAt(0) !== "+") || l.typed) return l.cat;
     var n = String(l.name || "");
     if (/וודקה|ווֹדקה|vodka/i.test(n)) return "v";
     if (/וו?יסקי|whisk/i.test(n)) return "w";
@@ -4604,6 +4608,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (/טוניק|סודה|מיץ|אנרגיה|קולה|ספרייט|חמוציות|ראשן|tonic|soda/i.test(n)) return "m";
     return l.cat === "m" ? "m" : "x";
   }
+  /* הצעת סוג מוצר לפי השם בזמן ההקלדה (שי-לי מאשר בבחירה לפני השמירה) */
+  document.addEventListener("input", function (e) {
+    var t = e.target; if (!t || t.id !== "sw-name") return; var sel = $("sw-cat"); if (!sel || sel.dataset.touched) return;
+    var g = lineGroup({ key: "+", name: t.value, cat: "x" }); sel.value = g === "c" ? "x" : g === "x" ? "" : g;
+  });
+  document.addEventListener("change", function (e) { var t = e.target; if (t && t.id === "sw-cat") t.dataset.touched = "1"; });
+  document.addEventListener("change", function (e) {
+    var t = e.target; if (!t || !t.dataset || !t.dataset.addtype || !openId || !canWrite || !t.value) return;
+    var c = byId(state.clients, openId); if (!c) return; var id = String(t.dataset.addtype).slice(1);
+    patchBar(openId, { adds: ((c.bar || {}).adds || []).map(function (a) { return a.id === id ? Object.assign({}, a, { cat: t.value, typed: true }) : a; }) });
+  });
   function orderLines(lines, b) {
     var ord = Array.isArray(b && b.lineOrder) ? b.lineOrder : [];
     var withIdx = lines.map(function (l, i) { return { l: l, i: i, g: LINE_GRP.indexOf(lineGroup(l)) }; });
@@ -4634,7 +4649,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (res.juiceR > 0) add("m", "משקה ראשן", res.juiceR);
     (b.adds || []).forEach(function (a) {
       var key = "+" + a.id, has = ov[key] !== undefined && ov[key] !== null && ov[key] !== "", q = has ? Math.max(0, Math.round(Number(ov[key])) || 0) : Math.max(0, Number(a.qty) || 0), cost = Number(a.cost) || 0;
-      lines.push({ cat: a.cat === "m" ? "m" : "x", name: a.name, key: key, qty: q, base: Number(a.qty) || 0, size: Number(a.size) || 1, cost: cost, credit: Number(a.credit) > 0 ? Number(a.credit) : creditOf(a.name, cost), edited: has && q !== Number(a.qty), added: true });
+      lines.push({ cat: ADD_CATS.indexOf(a.cat) >= 0 ? a.cat : "x", typed: !!a.typed, name: a.name, key: key, qty: q, base: Number(a.qty) || 0, size: Number(a.size) || 1, cost: cost, credit: Number(a.credit) > 0 ? Number(a.credit) : creditOf(a.name, cost), edited: has && q !== Number(a.qty), added: true });
     });
     return orderLines(lines, b);
   }
@@ -4663,13 +4678,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (b.pkg && BPK[b.pkg]) return b.pkg;
     var caps = { u10: 10000, m20: 20000, m30: 30000 }; if (!caps[b.budget]) return "Supreme";
     var best = "Classic";
-    TIERS.forEach(function (t) { if (priceOf(buildLines(t, res, b)).total <= caps[b.budget]) best = t; });
+    var bBase = Object.assign({}, b, { adds: [], qover: {}, swaps: {} }); /* בחירה לפי תקציב: כל חבילה בהרכב הרגיל שלה */
+    TIERS.forEach(function (t) { if (priceOf(buildLines(t, res, bBase)).total <= caps[b.budget]) best = t; });
     return best;
   }
   function computeQuote(c) {
     var cc = effClient(c), b = barOf(cc), res = barCompute(cc, b); if (!res) return null;
     var tier = tierFor(b, res), lines = buildLines(tier, res, b), p = priceOf(lines), g = res.g;
-    var alts = TIERS.map(function (t) { var pp = priceOf(buildLines(t, res, b)); return { tier: t, en: BPK[t].en, he: BPK[t].he, desc: BPK[t].desc, total: pp.total, perGuest: Math.round(pp.total / g * 10) / 10, liters: pp.liters }; });
+    /* עמוד ההשוואה: חבילת הזוג לפי החישוב המותאם; שאר החבילות בהרכב הרגיל שלהן, בלי התוספות, ההורדות וההחלפות של הזוג (באג: התוספות נכנסו לכל החבילות) */
+    var bBase = Object.assign({}, b, { adds: [], qover: {}, swaps: {} });
+    var alts = TIERS.map(function (t) { var pp = t === tier ? p : priceOf(buildLines(t, res, bBase)); return { tier: t, en: BPK[t].en, he: BPK[t].he, desc: BPK[t].desc, total: pp.total, perGuest: Math.round(pp.total / g * 10) / 10, liters: pp.liters }; });
     return { tier: tier, en: BPK[tier].en, he: BPK[tier].he, g: g, res: res, lines: lines, cost: p.cost, liters: p.liters, total: p.total, perGuest: Math.round(p.total / g * 10) / 10, profit: profit(), alts: alts, b: b, cc: cc };
   }
   var DOT = function (d) { return d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : ""; };
@@ -4872,7 +4890,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       '<div class="fields">' + field("שם המוצר", "sw-name", '<input id="sw-name" list="sw-list" autocomplete="off" placeholder="למשל: ערק אשקלון 700 מ&quot;ל">') +
       field("מחיר קנייה ליחידה (₪)", "sw-cost", '<input id="sw-cost" type="number" min="0" step="0.5" inputmode="decimal">') +
       field("גודל (ליטר)", "sw-size", '<select id="sw-size">' + sizes.map(function (z) { return '<option' + (z === cur ? " selected" : "") + '>' + z + '</option>'; }).join("") + '</select>') +
-      (add ? field("סוג", "sw-cat", '<select id="sw-cat"><option value="x">אלכוהול</option><option value="m">ערבוב / משקה (לא נספר בליטרים)</option></select>') + field("כמות", "sw-qty", '<input id="sw-qty" type="number" min="1" inputmode="numeric" value="1">') : "") +
+      (add ? field("סוג המוצר (חובה)", "sw-cat", '<select id="sw-cat">' + addTypeOpts("") + '</select>') + field("כמות", "sw-qty", '<input id="sw-qty" type="number" min="1" inputmode="numeric" value="1">') : "") +
       field("מחיר זיכוי (לא חובה, ברירת מחדל: עלות פחות 2-4 ₪)", "sw-cr", '<input id="sw-cr" type="number" min="0" step="0.5" inputmode="decimal">') + '</div>' +
       '<datalist id="sw-list">' + Object.keys(names).map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join("") + '</datalist>' +
       '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" data-act="sw-save"' + d + '>' + (add ? "הוספה לחבילה" : "החלפה") + '</button><button class="btn ghost sm" data-act="sw-cancel">ביטול</button></div>' +
@@ -4892,7 +4910,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       (hints.length ? '<div class="av-banner warn"><b>זוהו בקשות בהערות. לאשר?</b> ' + hints.map(function (x) { return '<button class="btn ghost sm" data-hint="' + x.k + '"' + d + '>' + esc(x.label) + '</button>'; }).join(" ") + '</div>' : "");
     if (!cq) return h + '<div class="empty">הזינו מספר מוזמנים (20 ומעלה) כדי לחשב הצעה לפי האפיון.</div></section>';
     var rowsH = cq.lines.map(function (l) {
-      return '<tr' + (l.qty === 0 ? ' style="opacity:.5"' : "") + '><td><span style="display:inline-flex;gap:2px;vertical-align:middle;margin-inline-end:6px"><button type="button" class="btn ghost sm" data-act="line-move" data-d="-1" data-n="' + esc(l.key || l.name) + '" aria-label="הזזה למעלה" style="padding:2px 6px"' + d + '>▲</button><button type="button" class="btn ghost sm" data-act="line-move" data-d="1" data-n="' + esc(l.key || l.name) + '" aria-label="הזזה למטה" style="padding:2px 6px"' + d + '>▼</button></span>' + esc(l.name) + (l.swapped ? ' <span class="chip acc">במקום ' + esc(l.was) + '</span>' : "") + (l.added ? ' <span class="chip acc">נוסף ידנית</span>' : "") + (l.edited ? ' <span class="chip warn">ידני</span>' : "") + '</td><td><input type="number" min="0" inputmode="numeric" data-qo="' + esc(l.key || l.name) + '" value="' + l.qty + '"' + d + '></td><td class="num">' + shekel(l.cost) + '</td><td class="num">' + shekel(l.qty * l.cost) + '</td><td style="white-space:nowrap">' +
+      return '<tr' + (l.qty === 0 ? ' style="opacity:.5"' : "") + '><td><span style="display:inline-flex;gap:2px;vertical-align:middle;margin-inline-end:6px"><button type="button" class="btn ghost sm" data-act="line-move" data-d="-1" data-n="' + esc(l.key || l.name) + '" aria-label="הזזה למעלה" style="padding:2px 6px"' + d + '>▲</button><button type="button" class="btn ghost sm" data-act="line-move" data-d="1" data-n="' + esc(l.key || l.name) + '" aria-label="הזזה למטה" style="padding:2px 6px"' + d + '>▼</button></span>' + esc(l.name) + (l.swapped ? ' <span class="chip acc">במקום ' + esc(l.was) + '</span>' : "") + (l.added ? ' <span class="chip acc">נוסף ידנית</span>' + (l.typed ? "" : ' <span class="chip warn">סמן סוג מוצר</span>') + ' <select data-addtype="' + esc(l.key) + '" aria-label="סוג המוצר" style="max-width:170px"' + d + '>' + addTypeOpts(l.typed ? l.cat : "") + '</select>' : "") + (l.edited ? ' <span class="chip warn">ידני</span>' : "") + '</td><td><input type="number" min="0" inputmode="numeric" data-qo="' + esc(l.key || l.name) + '" value="' + l.qty + '"' + d + '></td><td class="num">' + shekel(l.cost) + '</td><td class="num">' + shekel(l.qty * l.cost) + '</td><td style="white-space:nowrap">' +
         (l.added ? '<button class="btn ghost sm" data-act="add-del" data-n="' + esc(l.key) + '"' + d + '>מחיקה</button>' : '<button class="btn ghost sm" data-act="sw-open" data-n="' + esc(l.key) + '"' + d + '>החלפה</button>' + (l.swapped ? ' <button class="btn ghost sm" data-act="sw-undo" data-n="' + esc(l.key) + '"' + d + '>החזרה</button>' : "")) + '</td></tr>';
     }).join("");
     var margin = cq.total ? Math.round((cq.total - cq.cost) / cq.total * 100) : 0;
