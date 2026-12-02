@@ -4774,14 +4774,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       } catch (e) { res(null); }
     });
   }
-  var dirHandle = null, dirName = "";
-  async function loadDir() { try { dirHandle = await idb("readonly", function (s) { return s.get(DIRKEY); }); dirName = dirHandle ? dirHandle.name : ""; } catch (e) { dirHandle = null; } }
+  var dirHandle = null, dirName = "", dirWrongPick = false;
+  async function loadDir() { try { dirHandle = await idb("readonly", function (s) { return s.get(DIRKEY); }); dirName = dirHandle ? dirHandle.name : ""; } catch (e) { dirHandle = null; }
+    /* תיקייה שמורה שהיא בעצם תת-תיקייה: לא שומרים בה, ומבקשים לבחור מחדש */
+    if (dirHandle && isSubFolderName(dirName)) { dirHandle = null; dirName = ""; dirWrongPick = true; } }
   /* Shay picks ONE main folder once. Inside it every kind of file has its own sub-folder (created automatically). */
   var FOLDERS = { quote: "חבילות קלוד", agr: "הסכמי לקוחות", rsvp: "אישורי הגעה לקוחות", backup: "גיבוי נתוני CRM" };
+  var MAIN_DIR = "הצעות ומסמכי לקוחות";
+  function isSubFolderName(n) { return Object.keys(FOLDERS).some(function (k) { return FOLDERS[k] === n; }); }
   async function pickDir() {
     if (!window.showDirectoryPicker) { toast("הדפדפן הזה לא תומך בבחירת תיקייה. השתמשו ב-Chrome או Edge במחשב"); return; }
     try {
       var h = await window.showDirectoryPicker({ id: "sms-quotes", mode: "readwrite", startIn: "documents" });
+      /* בחירה של תת-תיקייה (למשל "חבילות קלוד" או "גיבוי נתוני CRM") יוצרת תיקיות כפולות בתוכה. חוסמים אותה (שי-לי, 02.12.2026) */
+      if (isSubFolderName(h.name)) { toast("בחרת את התיקייה \"" + h.name + "\", שהיא תת-תיקייה. צריך לבחור את התיקייה שמעליה: קלוד ראשי › " + MAIN_DIR + ". נסה שוב."); return; }
+      if (h.name !== MAIN_DIR && !confirm("נבחרה התיקייה \"" + h.name + "\". התיקייה הנכונה היא \"" + MAIN_DIR + "\" (בתוך קלוד ראשי). להשתמש בכל זאת בתיקייה שבחרת?")) return;
       for (var k in FOLDERS) await h.getDirectoryHandle(FOLDERS[k], { create: true });
       dirHandle = h; dirName = h.name; await idb("readwrite", function (s) { return s.put(h, DIRKEY); });
       toast("✓ נבחרה התיקייה " + h.name + ". בתוכה: " + FOLDERS.quote + ", " + FOLDERS.agr + ", " + FOLDERS.rsvp + ", " + FOLDERS.backup); renderSheet(true); renderFolderInfo();
@@ -4834,6 +4841,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       askPending = { blob: blob, name: name, kind: kind, resolve: resolve };
       var can = !!window.showDirectoryPicker, target = "קלוד ראשי › הצעות ומסמכי לקוחות › " + FOLDERS[kind];
       xDlg('<h2>📁 לאן לשמור את הקובץ?</h2><div class="dlg-body"><div><b>' + esc(name) + '</b></div>' +
+        (can && dirWrongPick ? '<div class="av-banner warn">קודם נבחרה תת-תיקייה במקום התיקייה הראשית, ולכן נוצרו תיקיות כפולות. לוחצים על <b>בחירת תיקייה ושמירה</b> ובוחרים את <b>קלוד ראשי › הצעות ומסמכי לקוחות</b> עצמה, לא תיקייה שבתוכה. פעם אחת בלבד.</div>' : "") +
         (can && dirStale ? '<div class="av-banner warn">התיקייה שנבחרה קודם הועברה למקום אחר, ולכן הקובץ לא נשמר. לוחצים על <b>בחירת התיקייה מחדש</b> ובוחרים את <b>קלוד ראשי › הצעות ומסמכי לקוחות</b>. זה נעשה פעם אחת, ומאז כל הקבצים יישמרו לבד בתיקיות שלהם.</div>' : "") +
         (can ? '<div>הקובץ צריך להישמר בתיקייה <b>' + esc(target) + '</b>.' + (dirHandle && !dirStale ? " הדפדפן מבקש אישור גישה לתיקייה, לחיצה אחת ואישור." : " עוד לא נבחרה תיקייה במחשב הזה: לחצו, ובחלון שנפתח בחרו את התיקייה <b>הצעות ומסמכי לקוחות</b> שבתוך <b>קלוד ראשי</b>. בוחרים פעם אחת בלבד.") + '</div>'
           : '<div class="av-banner warn">במכשיר או בדפדפן הזה אי אפשר לשמור ישירות לתיקיות במחשב. הקובץ ירד לתיקיית ההורדות של המכשיר הזה. כדי שהקבצים יישמרו אוטומטית בתיקיות, מפיקים אותם מהמחשב ב-Chrome או ב-Edge.</div>') + '</div>' +
