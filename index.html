@@ -4821,20 +4821,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     return "download";
   }
   async function saveBlob(blob, name, useDir, kind) {
-    if (useDir && dirHandle) { try { return await writeToDir(blob, name, kind); } catch (e) { /* ask below */ } }
+    dirStale = false;
+    if (useDir && dirHandle) { try { return await writeToDir(blob, name, kind); } catch (e) { dirStale = !!(e && e.name === "NotFoundError"); /* ask below */ } }
+    else if (dirHandle) { try { await dirHandle.getDirectoryHandle(FOLDERS[kind] || FOLDERS.quote); } catch (e) { dirStale = !!(e && e.name === "NotFoundError"); } }
     /* never drop a client file silently into "Downloads": ask where to save it (the click gives the browser the permission it needs) */
     if (kind && FOLDERS[kind]) return askSave(blob, name, kind);
     return plainDownload(blob, name);
   }
-  var askPending = null;
+  var askPending = null, dirStale = false; /* dirStale: התיקייה השמורה הועברה או נמחקה (למשל המעבר ל"קלוד ראשי" ב-01.12.2026) */
   function askSave(blob, name, kind) {
     return new Promise(function (resolve) {
       askPending = { blob: blob, name: name, kind: kind, resolve: resolve };
       var can = !!window.showDirectoryPicker, target = "קלוד ראשי › הצעות ומסמכי לקוחות › " + FOLDERS[kind];
       xDlg('<h2>📁 לאן לשמור את הקובץ?</h2><div class="dlg-body"><div><b>' + esc(name) + '</b></div>' +
-        (can ? '<div>הקובץ צריך להישמר בתיקייה <b>' + esc(target) + '</b>.' + (dirHandle ? " הדפדפן מבקש אישור גישה לתיקייה, לחיצה אחת ואישור." : " עוד לא נבחרה תיקייה במחשב הזה: לחצו, ובחלון שנפתח בחרו את התיקייה <b>הצעות ומסמכי לקוחות</b> שבתוך <b>קלוד ראשי</b>. בוחרים פעם אחת בלבד.") + '</div>'
+        (can && dirStale ? '<div class="av-banner warn">התיקייה שנבחרה קודם הועברה למקום אחר, ולכן הקובץ לא נשמר. לוחצים על <b>בחירת התיקייה מחדש</b> ובוחרים את <b>קלוד ראשי › הצעות ומסמכי לקוחות</b>. זה נעשה פעם אחת, ומאז כל הקבצים יישמרו לבד בתיקיות שלהם.</div>' : "") +
+        (can ? '<div>הקובץ צריך להישמר בתיקייה <b>' + esc(target) + '</b>.' + (dirHandle && !dirStale ? " הדפדפן מבקש אישור גישה לתיקייה, לחיצה אחת ואישור." : " עוד לא נבחרה תיקייה במחשב הזה: לחצו, ובחלון שנפתח בחרו את התיקייה <b>הצעות ומסמכי לקוחות</b> שבתוך <b>קלוד ראשי</b>. בוחרים פעם אחת בלבד.") + '</div>'
           : '<div class="av-banner warn">במכשיר או בדפדפן הזה אי אפשר לשמור ישירות לתיקיות במחשב. הקובץ ירד לתיקיית ההורדות של המכשיר הזה. כדי שהקבצים יישמרו אוטומטית בתיקיות, מפיקים אותם מהמחשב ב-Chrome או ב-Edge.</div>') + '</div>' +
-        '<div class="form-actions" style="margin-top:0;flex-wrap:wrap">' + (can ? '<button class="btn" data-act="ask-dir">' + (dirHandle ? "אישור ושמירה בתיקייה" : "בחירת תיקייה ושמירה") + '</button>' + (dirHandle ? '<button class="btn ghost" data-act="ask-pick">בחירת תיקייה אחרת</button>' : "") : "") +
+        '<div class="form-actions" style="margin-top:0;flex-wrap:wrap">' + (can ? (dirStale ? '<button class="btn" data-act="ask-pick">בחירת התיקייה מחדש ושמירה</button>' : '<button class="btn" data-act="ask-dir">' + (dirHandle ? "אישור ושמירה בתיקייה" : "בחירת תיקייה ושמירה") + '</button>' + (dirHandle ? '<button class="btn ghost" data-act="ask-pick">בחירת תיקייה אחרת</button>' : "")) : "") +
         '<button class="btn' + (can ? " ghost" : "") + '" data-act="ask-dl">' + (can ? "הורדה רגילה במקום" : "הורדה") + '</button></div>');
     });
   }
