@@ -1323,7 +1323,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var g = Number(c.guests) || 0; if (g < 20) return null;
     var dow = c.eventDate ? new Date(c.eventDate + "T12:00:00").getDay() : 2, per;
     per = ratioFor(c, a).per;
-    var L = Math.ceil(g / per), sh = {};
+    var L = Math.round(g / per), sh = {}; /* עיגול לליטר הקרוב (שי-לי, 01.12.2026: 400/8.5=47.06 → 47) */
     a.rank.forEach(function (k, i) { sh[k] = BCFG.b[k] * BCFG.r[i]; });
     sh.f = a.flav ? BCFG.b.f : 0;
     var keys = Object.keys(sh).filter(function (k) { return sh[k] > 0; }), tot = keys.reduce(function (s, k) { return s + sh[k]; }, 0);
@@ -1509,8 +1509,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     }
     var pkRows = '<label class="pkgrow' + (!b.pkg ? " on" : "") + '"><input type="radio" name="bar-pkg" value=""' + (!b.pkg ? " checked" : "") + d + '><span class="pk-h"><b>עוד לא נבחרה חבילה</b></span></label>' +
       Object.keys(BPK).map(function (k) {
-        var p = BPK[k], on = b.pkg === k, total = quoteEst(k, g), id = BPK[k].en.replace(/\s/g, "");
-        return '<div class="pkgrow' + (on ? " on" : "") + '"><input type="radio" id="pr-' + id + '" name="bar-pkg" value="' + esc(k) + '"' + (on ? " checked" : "") + d + '><label for="pr-' + id + '" class="pk-h"><span><b>' + p.en + '</b> · ' + esc(p.he) + '</span><span class="num">₪' + p.per + ' לאורח' + (total ? " · כ-" + shekel(total) + " ל-" + g : " · ל-350: " + shekel(Math.round(p.per * 350))) + '</span></label>' +
+        var p = BPK[k], on = b.pkg === k, id = BPK[k].en.replace(/\s/g, "");
+        /* מחיר אמיתי לפי הכרטיס (שי-לי, 01.12.2026): החבילה שנבחרה עם השינויים שלה, האחרות בהרכב הרגיל. בלי נתונים: מחירון משוער ל-350 */
+        var real = res ? priceOf(buildLines(k, res, on ? b : Object.assign({}, b, { adds: [], qover: {}, swaps: {} }))).total : 0;
+        var priceTxt = real ? shekel(real) + " · " + (Math.round(real / res.g * 10) / 10) + " ₪ לאורח (ל-" + res.g + " אורחים" + (on ? ", כולל השינויים שלך" : "") + ")" : "מחיר מחירון משוער ל-350: ₪" + p.per + " לאורח · " + shekel(Math.round(p.per * 350));
+        return '<div class="pkgrow' + (on ? " on" : "") + '"><input type="radio" id="pr-' + id + '" name="bar-pkg" value="' + esc(k) + '"' + (on ? " checked" : "") + d + '><label for="pr-' + id + '" class="pk-h"><span><b>' + p.en + '</b> · ' + esc(p.he) + '</span><span class="num">' + priceTxt + '</span></label>' +
           '<div class="pk-d">' + esc(p.desc) + '</div><div class="pk-n"><input type="text" id="pn-' + id + '" data-pkgnote="' + esc(k) + '" placeholder="הערות לשינויים (למשל: בלי ג\'ין, בלאק לייבל במקום רד)" value="' + esc(b.pkgNotes[k] || "") + '"' + d + '></div></div>';
       }).join("");
     var chosen = b.pkg && BPK[b.pkg] ? BPK[b.pkg].en + " · ₪" + BPK[b.pkg].per + " לאורח" : "עוד לא נבחרה";
@@ -4564,7 +4567,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var g = Number(c.guests) || 0; if (g < 20) return null;
     var ex = a.excl || [], dow = c.eventDate ? new Date(c.eventDate + "T12:00:00").getDay() : 2, per;
     per = ratioFor(c, a).per;
-    var L = Math.ceil(g / per), sh = {};
+    var L = Math.round(g / per), sh = {}; /* עיגול לליטר הקרוב (שי-לי, 01.12.2026: 400/8.5=47.06 → 47) */
     a.rank.forEach(function (k, i) {
       var bs = BCFG.b[k] != null ? BCFG.b[k] : 0.08, m = BCFG.r[i] != null ? BCFG.r[i] : 0.4;
       sh[k] = ex.indexOf(k) >= 0 ? 0 : bs * m;
