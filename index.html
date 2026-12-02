@@ -4688,7 +4688,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     /* עמוד ההשוואה: חבילת הזוג לפי החישוב המותאם; שאר החבילות בהרכב הרגיל שלהן, בלי התוספות, ההורדות וההחלפות של הזוג (באג: התוספות נכנסו לכל החבילות) */
     var bBase = Object.assign({}, b, { adds: [], qover: {}, swaps: {} });
     var alts = TIERS.map(function (t) { var pp = t === tier ? p : priceOf(buildLines(t, res, bBase)); return { tier: t, en: BPK[t].en, he: BPK[t].he, desc: BPK[t].desc, total: pp.total, perGuest: Math.round(pp.total / g * 10) / 10, liters: pp.liters }; });
-    return { tier: tier, en: BPK[tier].en, he: BPK[tier].he, g: g, res: res, lines: lines, cost: p.cost, liters: p.liters, total: p.total, perGuest: Math.round(p.total / g * 10) / 10, profit: profit(), alts: alts, b: b, cc: cc };
+    /* שומר קבוע (שי-לי, 02.12.2026): בעמוד ההשוואה חבילה יקרה יותר לא יכולה לצאת זולה מחבילה פשוטה ממנה */
+    var altsBad = alts.some(function (a, i) { return i > 0 && a.total <= alts[i - 1].total; });
+    return { tier: tier, en: BPK[tier].en, he: BPK[tier].he, g: g, res: res, lines: lines, cost: p.cost, liters: p.liters, total: p.total, perGuest: Math.round(p.total / g * 10) / 10, profit: profit(), alts: alts, altsBad: altsBad, b: b, cc: cc };
   }
   var DOT = function (d) { return d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : ""; };
   function quoteText(c, cq) {
@@ -4906,6 +4908,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var h = '<section class="sec"><h3>הכנת הצעה ו-PDF <small>' + (q ? "הופקה " + ago(q.at) : "עוד לא הופקה") + '</small></h3>' +
       (sat ? '<div class="av-banner bad">התאריך חל בשבת, ואין אירועים בשבת.</div>' : "") +
       (miss.length ? '<div class="av-banner warn">חסר בכרטיס: ' + esc(miss.join(", ")) + '.</div>' : "") +
+      (cq && cq.altsBad ? '<div class="av-banner bad">⚠ בעמוד ההשוואה בקובץ, חבילה יקרה יותר יוצאת זולה או שווה לחבילה פשוטה ממנה (' + esc(cq.alts.map(function (a) { return a.en + " " + shekel(a.total); }).join(" · ")) + '). לבדוק את ההרכב לפני ששולחים.</div>' : "") +
       (kindFor(c) === "final" ? (Number(c.rsvpConfirmed) >= 20 ? '<div class="av-banner">ההצעה הסופית מחושבת לפי <b>' + c.rsvpConfirmed + ' אישורי הגעה</b> ולא לפי ' + (c.guests || 0) + ' המוזמנים המקוריים.</div>' : '<div class="av-banner warn">להצעה הסופית חסר מספר אישורי הגעה בכרטיס (שלב אישורי ההגעה).</div>') : "") +
       (hints.length ? '<div class="av-banner warn"><b>זוהו בקשות בהערות. לאשר?</b> ' + hints.map(function (x) { return '<button class="btn ghost sm" data-hint="' + x.k + '"' + d + '>' + esc(x.label) + '</button>'; }).join(" ") + '</div>' : "");
     if (!cq) return h + '<div class="empty">הזינו מספר מוזמנים (20 ומעלה) כדי לחשב הצעה לפי האפיון.</div></section>';
