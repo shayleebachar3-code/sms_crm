@@ -3310,7 +3310,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function tileGo(go) {
     var p = go.split(":"), k = p[0], v = p.slice(1).join(":");
     var scroll = function (id) { setTimeout(function () { var el = $(id); if (el && el.scrollIntoView) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("flash-go"); setTimeout(function () { el.classList.remove("flash-go"); }, 1700); } }, 80); };
-    if (k === "rc") { location.hash = "recruit"; showView("recruit"); $("rc-status").value = v === "*" ? "" : v; $("rc-q").value = ""; renderRecruit(); document.querySelectorAll("details.rc-reg").forEach(function (d) { d.open = true; }); scroll("rc-list"); }
+    if (k === "rc") { location.hash = "recruit"; showView("recruit"); $("rc-status").value = v === "*" ? "" : v; $("rc-q").value = ""; renderRecruit(); scroll("rc-list"); }
     else if (k === "pay") { location.hash = "payments"; showView("payments"); var pf = $("pay-filter"); if (pf && v) pf.value = v; renderPayments(); scroll("pay-rows"); }
     else if (k === "ptn") { location.hash = "ptnpay"; showView("ptnpay"); scroll(v || "ptn-box"); }
   }
@@ -3354,7 +3354,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     });
     if (!shown.length) { list.innerHTML = '<div class="empty">אין מפיקים שמתאימים לסינון.</div>'; return; }
     var by = {}, order = []; shown.forEach(function (p) { if (!by[p.region]) { by[p.region] = []; order.push(p.region); } by[p.region].push(p); });
-    var filtered = !!(q || fr || fs);
+    var filtered = !!(q || fr); /* סינון לפי סטטוס לא פותח אזורים: רק חיפוש טקסט או בחירת אזור */
     list.innerHTML = order.map(function (r) {
       var rows = by[r].slice().sort(function (a, b) { return (b.starred - a.starred) || String(a.city || "").localeCompare(String(b.city || ""), "he"); });
       var open = filtered || rcOpen[r];
